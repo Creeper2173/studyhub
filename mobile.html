@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>学业管家 · 手机预览</title>
+    <link rel="icon" href="./assets/icon.png" />
+    <style>
+      * { box-sizing: border-box }
+      body {
+        margin: 0; min-height: 100vh; min-height: 100dvh;
+        display: grid; place-items: center;
+        background: radial-gradient(ellipse at 52% 40%, #fcfcf4, #bcdad2);
+        color: #122821; font: 14px system-ui, 'Microsoft YaHei', sans-serif;
+      }
+      main { display: grid; gap: 20px; justify-items: center; padding: 14px 0 22px }
+      header { width: min(90vw, 390px); display: flex; align-items: center; justify-content: space-between }
+      span { display: flex; padding: 3px; background: #fff9; border-radius: 28px }
+      a, button { color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none }
+      button { border: 0; border-radius: 18px; background: none; padding: 7px 16px }
+      button[aria-pressed='true'] { color: #fffef5; background: #253e34 }
+      a:hover { text-decoration: underline; text-underline-offset: 5px }
+      article { position: relative }
+      iframe {
+        display: block; border: 0; transform-origin: top left; background: #d6ece2;
+        border-radius: 30px; outline: 6px solid #1b2e27;
+        box-shadow: 0 22px 65px -18px #37191942;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span role="group" aria-label="选择手机视口宽度（像素）">
+          <button aria-pressed="false" title="360 × 740">360</button>
+          <button aria-pressed="true" title="390 × 844">390</button>
+          <button aria-pressed="false" title="430 × 932">430</button>
+        </span>
+        <a href="./index.html?v=4">打开完整网页 ↗</a>
+      </header>
+      <article><iframe title="学业管家手机预览"></iframe></article>
+    </main>
+    <script>
+      const phone = document.querySelector('iframe')
+      const options = Array.from(document.querySelectorAll('button'))
+      const sizes = [[360, 740], [390, 844], [430, 932]]
+      let selected = 1
+      function fit() {
+        const [w, h] = sizes[selected]
+        const scale = Math.min(1, (innerWidth - 30) / w, Math.max(290, innerHeight - 100) / h)
+        phone.width = w
+        phone.height = h
+        phone.style.transform = `scale(${scale})`
+        phone.parentElement.style.width = w * scale + 'px'
+        phone.parentElement.style.height = h * scale + 'px'
+      }
+      const weather = new URLSearchParams(location.search).get('weather')
+      const target = './index.html?v=4' + (['rain','snow'].includes(weather) ? `&weather=${weather}#sky` : '')
+      document.querySelector('header a').href = target
+      if (innerWidth <= 470) {
+        location.replace(target)
+      } else {
+        options.forEach((button, index) => button.onclick = () => {
+          selected = index
+          options.forEach((option, i) => option.setAttribute('aria-pressed', i === index))
+          fit()
+        })
+        fit()
+        phone.src = target
+        addEventListener('resize', fit)
+      }
+    </script>
+  </body>
+</html>

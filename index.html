@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#c1e1df" />
+    <meta
+      name="description"
+      content="学业管家 StudyHub，面向大学生的 Android 学习助手。一次导入课表、考试、成绩和培养方案，随时查看天气与学业进度。内置云南民族大学教务入口。"
+    />
+    <title>学业管家 StudyHub · 你的大学课表与学业助手</title>
+    <link rel="icon" href="./assets/icon.png" />
+    <link rel="stylesheet" href="./demos.css?v=4.1" />
+    <link rel="stylesheet" href="./study.css?v=4.1" />
+    <script defer src="./weather.js?v=2"></script>
+    <script defer src="./flight.js?v=4.1"></script>
+    <script defer src="./study.js?v=4.1"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="android" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            stroke="none"
+            d="M1 18.8a11 11 0 0 1 5.4-9.3L4.45 6.12a.63.63 0 0 1 1.1-.64l2 3.45a11.4 11.4 0 0 1 8.9 0l2-3.45a.63.63 0 0 1 1.1.64L17.6 9.5a11 11 0 0 1 5.4 9.3H1Zm6.05-3.52a1.05 1.05 0 1 0 0-2.1 1.05 1.05 0 1 0 0 2.1Zm9.9 0a1.05 1.05 0 1 0 0-2.1 1.05 1.05 0 1 0 0 2.1Z"
+          />
+        </symbol>
+        <symbol id="download-icon" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+        </symbol>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="M6.5 5a1.6 1.6 0 0 1 2.45-1.36l11 7a1.6 1.6 0 0 1 0 2.72l-11 7A1.6 1.6 0 0 1 6.5 19z"
+          />
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path d="M20.7 14a9.1 9.1 0 0 1-11-11A9.1 9.1 0 1 0 20.7 14Z" />
+          <path d="M17 2.5v6m-3-3h6m1 4.5v2m-1-1h2" stroke-width="1.45" />
+        </symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4" />
+        </symbol>
+        <symbol id="rain" viewBox="0 0 24 24">
+          <path d="M5.5 15a4.5 4.5 0 0 1-.2-9A6.5 6.5 0 0 1 18 8a3.5 3.5 0 0 1 .5 7M9 14l-1 4m5-2-1.5 5M17 14l-1 4" />
+        </symbol>
+        <symbol id="snow" viewBox="0 0 24 24">
+          <path
+            d="M12 1v22M9 3l3 3 3-3m0 18-3-3-3 3M2.5 6.5l19 11m-19 0 19-11m-15-1.3L7 9l-4 1m18 4-4 1 .5 3.8m-11 0L7 15l-4-1m18-4-4-1 .5-3.8"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+        <symbol id="calendar" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M8 3v4m8-4v4M3 10h18M8 14h2m3 0h2m-7 3h2" />
+        </symbol>
+        <symbol id="bell" viewBox="0 0 24 24">
+          <path
+            d="M18.4 10c0-3-2.1-6.5-6.4-6.5S5.6 7 5.6 10c0 5-2.5 4.7-2.5 7.5h17.8c0-2.8-2.5-2.5-2.5-7.5ZM10 21q2 1.8 4 0"
+          />
+        </symbol>
+        <symbol id="clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 6v6l4 2" />
+        </symbol>
+        <symbol id="check" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 8-9" />
+        </symbol>
+        <symbol id="more" viewBox="0 0 24 24">
+          <path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="account" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-9 16-9 16 0Z" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></symbol>
+      </defs>
+    </svg>
+    <header class="header">
+      <div class="head-inner">
+        <a class="brand" href="#home" aria-label="学业管家，回到首页">
+          <svg viewBox="0 0 38 30" aria-hidden="true">
+            <path fill="#ff5339" d="m0 16 6-6 8 8L31 1v11L14 29Z" />
+            <path fill="#c62811" d="m8 24 6-6 7 5-7 6Z" />
+            <path fill="#f33d1f" d="m8 24 17-17h12L14 29Z" /></svg
+          >StudyHub</a
+        >
+        <nav aria-label="主导航" id="nav">
+          <a href="#home" aria-current="location">首页</a><a href="#features">功能演示</a> <a href="#sky">天气剧场</a
+          ><a href="#faq">常见问题</a>
+        </nav>
+        <div class="head-actions">
+          <button class="theme circle" aria-label="切换夜景" title="切换昼夜">
+            <svg class="ico"><use href="#moon" /></svg>
+          </button>
+          <a class="small-download" href="./download/StudyHub-1.8.17.apk" download
+            >下载安卓版<svg class="ico"><use href="#download-icon" /></svg
+          ></a>
+          <button class="menu circle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="home" class="journey">
+        <div class="pin">
+          <div class="vista" aria-hidden="true">
+            <div class="blue"></div>
+            <div class="stars"></div>
+            <div class="haze"></div>
+            <div class="bank left"><i></i></div>
+            <div class="bank right"><i></i></div>
+            <div class="ridge"></div>
+            <div class="slope"></div>
+            <div class="near"></div>
+            <canvas class="bent-grass"></canvas>
+            <div class="shade"></div>
+          </div>
+          <section class="cover" aria-labelledby="title">
+            <div class="opening">
+              <h1 id="title" aria-label="学业管家"><span>学</span><span>业</span><span>管</span><span>家</span></h1>
+              <p class="intro">课表、成绩和培养方案，一次导入。</p>
+            </div>
+            <div class="footline">
+              <div class="release">
+                <a class="cta" href="./download/StudyHub-1.8.17.apk" download
+                  ><svg class="ico"><use href="#android" /></svg>下载安卓版</a
+                >
+                <p>v1.8.17&ensp; / &ensp;3.28 MB</p>
+              </div>
+              <a href="#features" class="explore" aria-label="滑动探索"
+                ><span>滑动探索</span><svg class="ico"><use href="#arrow" /></svg
+              ></a>
+              <button class="watch reel-btn" aria-haspopup="dialog" data-film="0">
+                <span
+                  ><svg class="ico"><use href="#play" /></svg></span
+                >观看演示
+              </button>
+            </div>
+          </section>
+          <div class="paper-sky" aria-hidden="true"></div>
+          <div class="sheets" aria-hidden="true"></div>
+          <canvas class="crane" aria-hidden="true"></canvas>
+          <button class="launch" aria-label="让纸鹤振翅" title="左右拖动纸鹤，松开让它振翅"></button>
+          <section class="features" aria-label="功能演示" inert>
+            <div class="desk">
+              <div class="chapter-info">
+                <div class="chapter-count"><span class="number">01</span><i></i>04</div>
+                <h2 id="features-title" aria-live="polite">一键导入</h2>
+                <p class="feature-copy">登录教务系统，核对课表、成绩、考试和培养方案，一次保存到手机。</p>
+              </div>
+              <div class="showcase">
+                <div class="orbit" aria-hidden="true"><i></i></div>
+                <div class="leaves" aria-hidden="true">
+                  <div class="leaf left-note"><span></span></div>
+                  <div class="leaf right-note"><span></span></div>
+                </div>
+                <div class="device demo-device">
+                  <div class="app-preview" role="group" aria-label="应用功能动画，使用示例数据">
+                    <div class="slide active" data-shot="0">
+                      <img src="./assets/hub.webp" alt="学习中心的导入全部入口" draggable="false" />
+                      <div class="summary">
+                        <strong>核对教务数据</strong>
+                        <div>课表 <span>3 个学期</span></div>
+                        <div>考试安排 <span>4 场</span></div>
+                        <div>培养方案 <span>150 学分</span></div>
+                        <div>成绩单 <span>18 门课程</span></div>
+                        <b>确认导入全部</b>
+                      </div>
+                      <i class="touch-mark"></i>
+                    </div>
+                    <div class="slide" data-shot="1">
+                      <div class="schedule">
+                        <strong>我的课表</strong>
+                        <div>第 4 周 &nbsp; · &nbsp; 3 月 16 日 — 3 月 22 日</div>
+                        <div class="week-grid"></div>
+                        <div class="reminder">
+                          <svg class="ico"><use href="#bell" /></svg
+                          ><span><b>高等数学</b>08:30 上课 · 博学楼 A302</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="slide" data-shot="2">
+                      <img src="./assets/grades.webp" alt="按学年查看课程成绩" draggable="false" /><img
+                        class="detail"
+                        src="./assets/detail.webp"
+                        alt="程序设计基础成绩组成"
+                        draggable="false"
+                      /><i class="touch-mark"></i>
+                    </div>
+                    <div class="slide" data-shot="3">
+                      <img src="./assets/plan.webp" alt="学业进度与待完成模块" draggable="false" />
+                      <div class="plan-spot"></div>
+                      <div class="plan-card">
+                        <span>专业基础</span><strong>还差 14 学分</strong><i></i><small>已修 27 / 41 学分</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="demo-controls">
+                  <button class="prev circle" aria-label="上一项功能">
+                    <svg class="ico"><use href="#arrow" /></svg>
+                  </button>
+                  <button class="next circle" aria-label="下一项功能">
+                    <svg class="ico"><use href="#arrow" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="feature-list" role="group" aria-label="选择演示功能">
+                <button aria-pressed="true">一键导入</button><button aria-pressed="false">课表提醒</button>
+                <button aria-pressed="false">课程成绩</button><button aria-pressed="false">培养方案</button>
+                <i aria-hidden="true"></i>
+              </div>
+              <button class="watch live" aria-haspopup="dialog" data-film="0">
+                <span
+                  ><svg class="ico"><use href="#play" /></svg></span
+                >真机演示
+              </button>
+            </div>
+          </section>
+          <div class="paper-grain" aria-hidden="true"></div>
+        </div>
+        <div id="features" class="stop" aria-hidden="true"></div>
+      </div>
+      <div id="sky">
+        <section class="theater" aria-labelledby="sky-title" data-hour="1" data-weather="sun">
+          <div class="horizon" aria-hidden="true">
+            <div class="stars"></div>
+          </div>
+          <div class="wrap theater-wrap">
+            <div class="sky-heading">
+              <span class="kicker"
+                ><svg class="ico"><use href="#sun" /></svg>天气剧场</span
+              >
+              <h2 id="sky-title">今天，晴不晴？</h2>
+              <p>拨动时间，看看首页的天色。</p>
+              <button class="watch" aria-haspopup="dialog" data-film="2">
+                <span
+                  ><svg class="ico"><use href="#play" /></svg></span
+                >看真机天气动效
+              </button>
+            </div>
+            <div class="sky-dial">
+              <div class="modes" role="group" aria-label="模拟天气">
+                <button aria-pressed="true" data-weather="sun">
+                  <svg class="ico"><use href="#sun" /></svg>晴天</button
+                ><button data-weather="rain" aria-pressed="false">
+                  <svg class="ico"><use href="#rain" /></svg>下雨</button
+                ><button data-weather="snow" aria-pressed="false">
+                  <svg class="ico"><use href="#snow" /></svg>飘雪
+                </button>
+              </div>
+              <div class="weather-detail">
+                <p class="sun-hint">戳戳小太阳，给它换个表情。</p>
+                <div class="strength" role="group" aria-label="降水强度" hidden>
+                  <button aria-pressed="false">小雨</button>
+                  <button aria-pressed="false">中雨</button>
+                  <button aria-pressed="true">大雨</button>
+                </div>
+              </div>
+              <div class="stage">
+                <button class="sky-sun" aria-label="点一下，给小太阳换个表情" data-orb></button>
+                <img hidden alt="" src="./assets/sky-light.webp" decoding="async" />
+                <canvas class="sky-banks" aria-hidden="true"></canvas>
+                <canvas class="sky-drops" aria-hidden="true"></canvas>
+              </div>
+              <div class="hours" role="group" aria-label="选择时段">
+                <button aria-pressed="false">凌晨</button><button aria-pressed="true">早晨</button
+                ><button aria-pressed="false">中午</button><button aria-pressed="false">下午</button
+                ><button aria-pressed="false">夜晚</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <div class="wrap faq-inner">
+          <h2 id="faq-title" class="reveal">常见问题</h2>
+          <div class="answers reveal">
+            <details>
+              <summary>哪些学校可以用？</summary>
+              <p>
+                内置云南民族大学教务入口。使用同类树维 EAMS
+                教务系统的同学可以尝试添加学校地址，实际能导入哪些内容取决于学校开放的页面。
+              </p>
+            </details>
+            <details>
+              <summary>第一次怎么导入教务数据？</summary>
+              <p>
+                打开「聚合」→「导入全部」→「打开教务系统」，在学校页面登录。保持页面打开，等待读取完成，核对各学期数据后点「确认导入全部」。如果只想导入课程，可从「课表」进入「导入课表」。
+              </p>
+            </details>
+            <details>
+              <summary>账号密码和成绩会存在哪里？</summary>
+              <p>
+                默认不保存密码。你可以在云南民族大学登录页选择仅本次填入，或把账号密码加密保存在本机。导入的成绩和培养方案保存在应用私有目录，卸载或清除应用数据会移除本机记录。
+              </p>
+            </details>
+            <details>
+              <summary>天气数据来自哪里？</summary>
+              <p>
+                天气来自
+                Open-Meteo，默认显示昆明，无需定位权限。联网后可点天气栏刷新。此网页使用模拟天气，演示画面中的课程、成绩和天气均为示例。
+              </p>
+            </details>
+            <details>
+              <summary>我的手机能安装吗？</summary>
+              <p>
+                支持 Android 8.0 及以上系统，暂不支持 iOS。下载后在安卓手机上打开 APK，按系统提示安装。本站提供的
+                1.8.17 是项目调试签名的体验包。如果旧版签名不同，请先确认本机数据已妥善保留，避免直接卸载。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer id="download" class="footer">
+      <div class="vista" aria-hidden="true">
+        <div class="blue"></div>
+        <div class="stars"></div>
+        <div class="bank right"><i></i></div>
+        <div class="bank left"><i></i></div>
+        <div class="ridge"></div>
+        <div class="slope"></div>
+        <div class="near"></div>
+      </div>
+      <canvas class="returning" aria-hidden="true"></canvas>
+      <div class="end reveal">
+        <h2>学业管家</h2>
+        <p>下一节课，准时见。</p>
+        <a class="cta" href="./download/StudyHub-1.8.17.apk" download
+          ><svg class="ico"><use href="#android" /></svg>下载安卓版</a
+        >
+        <p class="version">v1.8.17 <b>·</b> 3.28 MB <b>·</b> Android 8.0+</p>
+        <small>体验版采用调试签名　<a href="./app-license.txt">应用许可 · GPLv3 ↗</a></small>
+      </div>
+      <a class="back circle" href="#home" aria-label="回到顶部"
+        ><svg class="ico"><use href="#arrow" /></svg
+      ></a>
+    </footer>
+    <dialog aria-labelledby="film-title" class="player">
+      <div class="player-bar">
+        <h2 id="film-title">真机演示</h2>
+        <button class="circle dismiss" aria-label="关闭演示">
+          <svg class="ico"><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="reel">
+        <video controls muted playsinline preload="none" aria-label="真机操作录屏，无声"></video>
+      </div>
+      <div class="films" role="group" aria-label="切换录屏">
+        <button>学业规划</button><button>随动配色</button><button>天气变化</button>
+      </div>
+      <p class="transcript"></p>
+    </dialog>
+  </body>
+</html>
