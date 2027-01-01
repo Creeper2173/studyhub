@@ -1895,3 +1895,14 @@ h1 span {
     will-change: transform, opacity;
   }
 }
+
+.theater.expanding {
+  background: transparent;
+}
+.expanding .horizon {
+  inset: var(--origin-y) auto auto var(--origin-x);
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  overflow: hidden;
+}

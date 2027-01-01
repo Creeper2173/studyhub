@@ -412,8 +412,14 @@ let timeline, layoutKey, paintTracks
 function buildTracks() {
   const still = reduced.matches
   const native = touch.matches && supportsTracks && !still
+  // Some Android WebViews multiply scroll offsets by screen density when
+  // resolving pixel ranges. Timeline percentages use the same units on both sides.
+  const scroller = document.scrollingElement
+  const extent = Math.max(1, scroller.scrollHeight - scroller.clientHeight)
+  const percent = px => `${100 * px / extent}%`
   const key = [
     native,
+    extent,
     still,
     entry,
     step,
@@ -453,7 +459,7 @@ function buildTracks() {
       }
       if (hold) keys.push(hold)
       for (const prop in keys[0]) el.style[prop] = ''
-      motion.push(el.animate(keys, { timeline, rangeStart: `${start}px`, rangeEnd: `${end}px`, fill: 'both' }))
+      motion.push(el.animate(keys, { timeline, rangeStart: percent(start), rangeEnd: percent(end), fill: 'both' }))
     } else {
       let previous = -1
       manual.push((y) => {
@@ -538,10 +544,21 @@ function buildTracks() {
   journeyTrack(phone, chapterEnd, (t, chapter, wipe, exit, angle) => ({
     transform: `translate3d(${exit * 24}%,${exit * 83}%,0) rotateY(${exit * -68 + angle * 8}deg) rotateZ(${exit * 23 + angle * 2.2}deg) scale(${1 - exit * 0.38})`,
   }))
+  sky.classList.toggle('expanding', native)
+  if (native) {
+    // Grow a round background layer instead of clipping every child on every frame.
+    const disc = $('.horizon', sky)
+    const size = Math.min(480, width)
+    sky.style.clipPath = ''
+    disc.style.setProperty('--diameter', `${size}px`)
+    disc.style.setProperty('--origin-x', `${cx - size/2}px`)
+    disc.style.setProperty('--origin-y', `${cy - size/2}px`)
+    toSky(disc, wipe => ({transform:`scale(${2 * openingRadius * wipe / size})`}))
+  }
   if (!still) {
     toSky(sky, (wipe, t) => ({
       transform: `translate3d(0,${(t - 1) * viewHeight}px,0)`,
-      clipPath: `circle(${openingRadius * wipe}px at ${cx}px ${cy}px)`,
+      ...(!native && {clipPath: `circle(${openingRadius * wipe}px at ${cx}px ${cy}px)`}),
     }))
     toSky(weatherTitle, (wipe) => {
       const heading = ramp(wipe, 0.78, 0.995)
@@ -549,7 +566,7 @@ function buildTracks() {
     })
     for (const el of irisParts) toSky(el, (wipe) => ({ opacity: ramp(wipe, 0.39, 0.69) }))
     toSky(weatherBody, (wipe) => ({
-      opacity: ramp(wipe, 0.035, 0.29),
+      opacity: native ? ramp(wipe, 0.19, 0.4) : ramp(wipe, 0.035, 0.29),
       transform: `scale(${0.68 + wipe * 0.32})`,
     }))
   } else {
@@ -704,7 +721,7 @@ for (const link of all('a[href="#features"],a[href="#sky"]'))
     }
   })
 const resize = new ResizeObserver(measure)
-for (const el of [journey, sky, showcase]) resize.observe(el)
+for (const el of [journey, sky, showcase, document.body]) resize.observe(el)
 reduced.addEventListener('change', measure)
 touch.addEventListener('change', measure)
 const reveal = new IntersectionObserver(
