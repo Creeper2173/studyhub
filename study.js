@@ -15,6 +15,41 @@ const ramp = (t, a, b) => {
   return v * v * (3 - 2 * v)
 }
 const ease = 'cubic-bezier(.23,1,.32,1)'
+const hillside = $('.slope img')
+const showHillside = () => hillside.parentElement.classList.add('loaded')
+if (hillside.naturalWidth) showHillside()
+else hillside.addEventListener('load', showHillside, { once: true })
+
+// The phone stays pinned inside the viewport even when it is off camera.
+// Use the same scroll positions as the animation to load each section ahead of time.
+const screenshots = all('.slide img[data-src]')
+const forecast = $('.stage picture')
+let startedDemos = false
+let startedForecast = false
+function loadDemos() {
+  if (startedDemos) return
+  startedDemos = true
+  root.classList.add('reading')
+  const small = matchMedia('(max-width: 760px)').matches
+  for (const image of screenshots) image.src = small ? image.dataset.mobile : image.dataset.src
+}
+function loadForecast() {
+  if (startedForecast) return
+  startedForecast = true
+  root.classList.add('forecast')
+  const source = $('source', forecast)
+  source.srcset = source.dataset.srcset
+  const image = $('img', forecast)
+  image.src = image.dataset.src
+}
+for (const link of all('a[href="#features"], a[href="#sky"]')) {
+  const prepare = link.hash === '#features' ? loadDemos : loadForecast
+  link.addEventListener('pointerdown', prepare, { once: true })
+  link.addEventListener('click', prepare, { once: true })
+}
+if (location.hash === '#features') loadDemos()
+if (location.hash === '#sky') loadForecast()
+
 // Each face is an independent pose. The same character lives in the phone and on the weather stage.
 const mascot = `<span class="orb" aria-hidden="true" data-face="0"><span class="globe">
  <svg viewBox="0 0 100 65" class="face">
@@ -92,6 +127,7 @@ let skyGradient
 const intensity = { rain: 3, snow: 3 }
 function skyUpdate(hour, mode) {
   const wet = mode !== 'sun'
+  if (wet) loadForecast()
   const night = hour === 0 || hour === 4
   const ice = mode === 'snow'
   const level = intensity[mode] || 0
@@ -648,6 +684,9 @@ function queue() {
 function update(immediate = false) {
   const y = Math.max(0, scrollY),
     raw = clamp(y / entry)
+  if (!startedForecast && y >= skyAt - 2.5 * viewHeight) loadForecast()
+  if (!startedDemos && y > 0 && y < skyAt - viewHeight) loadDemos()
+  if (!startedDemos && previousY === 0 && y > 0) root.classList.add('reading')
   const movingUp = y < previousY
   previousY = y
   clearTimeout(restTimer)
@@ -764,3 +803,19 @@ function welcome() {
 }
 if (root.classList.contains('boarding')) addEventListener('studyready', welcome, { once: true })
 else welcome()
+
+// A cache is optional. First paint and local file previews have no worker dependency.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', async () => {
+    try {
+      const firstVisit = !navigator.serviceWorker.controller
+      await navigator.serviceWorker.register('./sw.js')
+      if (firstVisit) {
+        const worker = await navigator.serviceWorker.ready
+        worker.active?.postMessage(performance.getEntriesByType('resource').map((entry) => entry.name))
+      }
+    } catch {
+      // In private browsing or restricted WebViews the HTTP cache is sufficient.
+    }
+  }, { once: true })
+}

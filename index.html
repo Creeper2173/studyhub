@@ -9,7 +9,8 @@
       content="学业管家 StudyHub，面向大学生的 Android 学习助手。一次导入课表、考试、成绩和培养方案，随时查看天气与学业进度。内置云南民族大学教务入口。"
     />
     <title>学业管家 StudyHub · 你的大学课表与学业助手</title>
-    <link rel="icon" href="./assets/icon.png" />
+    <link rel="icon" href="./assets/compact/icon.png" />
+    <link rel="apple-touch-icon" href="./assets/icon.png" />
     <style>
       #takeoff { display: none }
       html.boarding { overflow: hidden; scrollbar-gutter: stable; background: #c1e1df; scroll-behavior: auto }
@@ -39,9 +40,9 @@
     </style>
     <script>document.documentElement.classList.add('boarding')</script>
     <link rel="preload" as="style" href="./demos.css?v=4.2" />
-    <link rel="preload" as="style" href="./study.css?v=4.2.1" />
+    <link rel="preload" as="style" href="./study.css?v=4.3" />
     <script defer fetchpriority="high" src="./flight.js?v=4.2.2"></script>
-    <script defer fetchpriority="high" src="./study.js?v=4.2.2"></script>
+    <script defer fetchpriority="high" src="./study.js?v=4.3"></script>
     <link rel="preload" as="font" href="./assets/fonts/wind.woff2" type="font/woff2" crossorigin />
     <script async id="weather-script" fetchpriority="low" src="./weather.js?v=4.2.2"></script>
   </head>
@@ -109,7 +110,7 @@
       })()
     </script>
     <link rel="stylesheet" href="./demos.css?v=4.2" />
-    <link rel="stylesheet" href="./study.css?v=4.2.1" />
+    <link rel="stylesheet" href="./study.css?v=4.3" />
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <symbol id="android" viewBox="0 0 24 24">
@@ -209,9 +210,21 @@
             <div class="haze"></div>
             <div class="bank left"><i></i></div>
             <div class="bank right"><i></i></div>
-            <div class="ridge"></div>
-            <div class="slope"></div>
-            <div class="near"></div>
+            <picture class="ridge">
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" type="image/avif" srcset="./assets/compact/ridge.avif" />
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" srcset="./assets/compact/ridge.webp" />
+              <img src="./assets/ridge.webp" alt="" decoding="async" />
+            </picture>
+            <picture class="slope">
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" type="image/avif" srcset="./assets/compact/slope.avif" />
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" srcset="./assets/compact/slope.webp" />
+              <img src="./assets/slope.webp" alt="" decoding="async" />
+            </picture>
+            <picture class="near">
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" type="image/avif" srcset="./assets/compact/near.avif" />
+              <source media="(max-width: 760px) and (orientation: portrait), (max-width: 540px)" srcset="./assets/compact/near.webp" />
+              <img src="./assets/near.webp" alt="" decoding="async" />
+            </picture>
             <div class="verge"><canvas class="bent-grass"></canvas></div>
             <div class="shade"></div>
           </div>
@@ -257,7 +270,7 @@
                 <div class="device demo-device">
                   <div class="app-preview" role="group" aria-label="应用功能动画，使用示例数据">
                     <div class="slide active" data-shot="0">
-                      <img fetchpriority="low" decoding="async" src="./assets/hub.webp" alt="学习中心的导入全部入口" draggable="false" />
+                      <img decoding="async" fetchpriority="high" data-src="./assets/hub.webp" data-mobile="./assets/compact/hub.webp" alt="学习中心的导入全部入口" draggable="false" />
                       <div class="summary">
                         <strong>核对教务数据</strong>
                         <div>课表 <span>3 个学期</span></div>
@@ -280,15 +293,15 @@
                       </div>
                     </div>
                     <div class="slide" data-shot="2">
-                      <img fetchpriority="low" decoding="async" src="./assets/grades.webp" alt="按学年查看课程成绩" draggable="false" /><img
+                      <img decoding="async" fetchpriority="low" data-src="./assets/grades.webp" data-mobile="./assets/compact/grades.webp" alt="按学年查看课程成绩" draggable="false" /><img
                         class="detail" fetchpriority="low" decoding="async"
-                        src="./assets/detail.webp"
+                        data-src="./assets/detail.webp" data-mobile="./assets/compact/detail.webp"
                         alt="程序设计基础成绩组成"
                         draggable="false"
                       /><i class="touch-mark"></i>
                     </div>
                     <div class="slide" data-shot="3">
-                      <img fetchpriority="low" decoding="async" src="./assets/plan.webp" alt="学业进度与待完成模块" draggable="false" />
+                      <img decoding="async" fetchpriority="low" data-src="./assets/plan.webp" data-mobile="./assets/compact/plan.webp" alt="学业进度与待完成模块" draggable="false" />
                       <div class="plan-spot"></div>
                       <div class="plan-card">
                         <span>专业基础</span><strong>还差 14 学分</strong><i></i><small>已修 27 / 41 学分</small>
@@ -360,7 +373,10 @@
               </div>
               <div class="stage">
                 <button class="sky-sun" aria-label="点一下，给小太阳换个表情" data-orb></button>
-                <img hidden fetchpriority="low" alt="" src="./assets/sky-light.webp" decoding="async" />
+                <picture hidden>
+                  <source type="image/avif" data-srcset="./assets/compact/sky-light.avif" />
+                  <img alt="" data-src="./assets/sky-light.webp" decoding="async" />
+                </picture>
                 <canvas class="sky-banks" aria-hidden="true"></canvas>
                 <canvas class="sky-drops" aria-hidden="true"></canvas>
               </div>

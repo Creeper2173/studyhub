@@ -5,6 +5,12 @@
   font-display: swap;
 }
 @font-face {
+  font-family: CoverText;
+  src: url(./assets/fonts/cover.woff2?v=4.3) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: Study;
   src: url(./assets/fonts/study.woff2?v=4) format('woff2');
   font-weight: 100 900;
@@ -17,6 +23,7 @@
   font-display: swap;
 }
 :root {
+  --body-font: Study;
   --ink: #142f27;
   --paper: #f9f8ed;
   --print-ink: #142f27;
@@ -34,7 +41,7 @@
   color: var(--ink);
   background: var(--paper);
   font:
-    500 16px/1.55 Study,
+    500 16px/1.55 var(--body-font),
     'PingFang SC',
     'Microsoft YaHei',
     sans-serif;
@@ -159,7 +166,7 @@ nav,
 }
 .brand {
   gap: 7px;
-  font-family: Study, sans-serif;
+  font-family: var(--body-font), sans-serif;
   font-weight: 720;
   letter-spacing: -0.066em;
   font-size: 24px;
@@ -322,17 +329,25 @@ nav a[aria-current]:after {
 .ridge {
   bottom: 5%;
   height: 34%;
-  background-image: url(./assets/ridge.webp);
 }
 .slope {
   bottom: -1%;
   height: 38%;
-  background-image: url(./assets/slope.webp);
+  --slope-preview: url(data:image/webp;base64,UklGRqYEAABXRUJQVlA4WAoAAAAQAAAAawAAIwAAQUxQSLYBAAABuYzof2gk3dZ27E1t27Ztm8P+yQ47djuybdu2Yjs5Me88s+LJVdu2IiZgAoolrrU4wK4KoEjDMDCuCKQEB2ZICETQ5pFJilhm5kQoe6yMatxllZ12XlkX3HQEWhI4FCHMjFTgrtXSwRkdXTSA3S24ZImK6rhZ0yIHpK1y55STimGWekpRaec9di8OO2SlnG0O2Mv/BijBJIUvM7sMKK+J+ibrQ7W1k/qCEB531O/Zbq6RRwhffyvc5O4CW10AeLsChRNvpEIDaquXgdqoikBT7SoTmMBMnkAdGAIEZkbAu+/nWqZot4OAF0gKI/M4QS1djTdKe2UAOMAwgi+EDE/whcQL4MtBR0yVPd0pj4GSkFCoGGakAi119HOKfCsGpXozwrmQXgBsdMIM86y3mQN4IRCgAAaGOQE01MoQffRTAKSaGRFUSC8AMudaYZ357l5wVjFBvnAmEWhlXx89/T/UI0CuODMitoReAKT9zp5ml6JqfvpT/EUErORdbfX8+5/3ILUCkOSNSFIO84D7/XU1nWYfCwtcDQ1UVM6d8l4DuKvME8lK4AmxnGFG5CwQMgUwMIxkGgJWUDggygIAABAQAJ0BKmwAJAA+/XCxUCsmpSKsNAuxYB+JZADF/IRKbPpbU2mc7xb/m6Cm21NVnAKNBzbeyDTrMgUY220Z+I4apapZAxTKgyyQwSBSSBuUv6GYKG6IYn69nXjkf4RtlaCdf38KS+qf8BN2iH/3M+LLGpsuKvY88QsHL+mGVjhIwncN//d0nAfAAP3MQNWPBcQ7D1Co3ImXBU4Qn5KrHew/Ff81Rl3gyXpFKMLrf/2+t8eD/Waoz4KcUvrrjoaE0DTyIrIFBOSiYmuIYQfwGllsEbkVzY2xhIIyNJCF0BlvcJO8V2CVjuyFBAhX248ODGXAl9Z+ba251J3gfh7hlZnaFfgtdgvevQxn+g/1IKjdzkcCGek92W4AJfqTpF/WgjiLpLUyfCpAkyYRsGfFVZEN7R/iiQVpJfSFDlm3XB3hbd9VCEiSJTp/LaXZzPskA84kMDfjBAPNGH2DflID1lrkLFMqgSKwpY+MSk6AN2yJY0GVAi2H3VGh2keSpFZV0benWFsgsVS3CcYbgV0QyGJEJkJ+oRzHYGZXIMbzF8rbbi2i6ivuMLC1uqLhx3SxB1hibkBUpwcjPo3iqr1nOd6txyvUTQ+HJ57FQ2eq1PuI1m8nltPwcFirhOVb1LoLDQG4ubLSoAALrMD0l9e0Gf84C3KIgsrE+en7ofPKJ4M27yx9HgWCJgqynHep1Q9wIsHqu9OfjOmwObYxZNMGlimJFZzHEeVMmj+JcD2n6shDUHUSl4VAwgFbNXOiXsVSQ+4ti18IWRuIZlnoHkhcalxoyp4RGHktnF68Yc1u43AUs9YQD2fkK4/ESS/a2ZuYOH22dbf0Kgs3O360kdkZuZK4rt0CAXFU59aq3WdFTewMAjjUY4dmXXM/aM9uGvAeGXQQUJ5xXmXifcxzC6dIQiuBRlyTGFDGY5bj2h7raawzS8wulTeEYAAAAA==);
+  background-image: var(--slope-preview);
+}
+.slope.loaded {
+  background-image: none;
+}
+.vista picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin-inline: auto;
 }
 .near {
   bottom: -1%;
   height: 43%;
-  background-image: url(./assets/near.webp);
 }
 .verge {
   height: 35%;
@@ -875,6 +890,10 @@ h1 span {
     opacity: 0;
   }
 }
+/* The cloud texture is only needed when approaching the weather stage. */
+html:not(.forecast) .orb:after {
+  background-image: none;
+}
 /* Weather, answers and closing shot */
 #sky {
   position: relative;
@@ -939,7 +958,7 @@ h1 span {
   font-size: clamp(42px, 4.6vw, 88px);
 }
 .answers summary:after {
-  font-family: Study, sans-serif;
+  font-family: var(--body-font), sans-serif;
   font-weight: 280;
 }
 .answers p {
@@ -1077,7 +1096,11 @@ h1 span {
   }
 }
 @media (max-width: 1040px) {
+  html:not(.reading) {
+    --body-font: CoverText;
+  }
   :root {
+    --body-font: CoverText, Study;
     --edge: 3.5vw;
     --head: 76px;
   }
@@ -1381,6 +1404,19 @@ h1 span {
   }
 }
 @media (max-width: 760px) and (orientation: portrait), (max-width: 540px) {
+  /* The centred crop matches the original projection throughout the zoom. */
+  .vista picture img {
+    width: 64%;
+  }
+  .bank i {
+    background-image: url(./assets/compact/cirrus.webp);
+  }
+  .bank.left i {
+    background-image: url(./assets/compact/vapor.webp);
+  }
+  .paper-grain, .leaf:before {
+    background-image: url(./assets/compact/paper.webp);
+  }
   .journey {
     --view: max(564px, 100svh);
   }
