@@ -1,6 +1,6 @@
 // Scope data to this project even when several Pages sites share one origin.
 const prefix = `studyhub:${self.registration.scope}:`
-const version = prefix + '4.3'
+const version = prefix + '4.3.1'
 const assets =
   /^(?:(?:study|weather|flight)\.js|(?:study|demos)\.css|assets\/(?:compact\/|fonts\/)?[\w-]+\.(?:avif|webp|png|woff2))(?:\?v=[\d.]+)?$/
 function eligible(url) {

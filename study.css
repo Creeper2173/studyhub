@@ -890,10 +890,6 @@ h1 span {
     opacity: 0;
   }
 }
-/* The cloud texture is only needed when approaching the weather stage. */
-html:not(.forecast) .orb:after {
-  background-image: none;
-}
 /* Weather, answers and closing shot */
 #sky {
   position: relative;
@@ -1096,9 +1092,6 @@ html:not(.forecast) .orb:after {
   }
 }
 @media (max-width: 1040px) {
-  html:not(.reading) {
-    --body-font: CoverText;
-  }
   :root {
     --body-font: CoverText, Study;
     --edge: 3.5vw;

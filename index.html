@@ -29,6 +29,7 @@
       .boarding-art .far-wing { transform-origin: 79px 73px; animation: fold 2.6s -.16s ease-in-out infinite reverse }
       .boarding-line { height: 2px; background: #244a3926; overflow: hidden }
       .boarding-line i { display: block; width: 40%; height: 100%; background: #d73c22; animation: glide 1.35s ease-in-out infinite alternate }
+      .boarding-line i.measured { width: 100%; animation: none; transform-origin: left; transition: transform .16s ease-out }
       .boarding-caption { margin-top: 12px; letter-spacing: .12em }
       @keyframes glide { to { transform: translateX(150%) } }
       #takeoff button { color: inherit; border: 0; background: none; padding: 12px; margin-top: 14px; text-decoration: underline }
@@ -40,11 +41,12 @@
     </style>
     <script>document.documentElement.classList.add('boarding')</script>
     <link rel="preload" as="style" href="./demos.css?v=4.2" />
-    <link rel="preload" as="style" href="./study.css?v=4.3" />
+    <link rel="preload" as="style" href="./study.css?v=4.3.1" />
     <script defer fetchpriority="high" src="./flight.js?v=4.2.2"></script>
-    <script defer fetchpriority="high" src="./study.js?v=4.3"></script>
+    <script defer fetchpriority="high" src="./study.js?v=4.3.1"></script>
     <link rel="preload" as="font" href="./assets/fonts/wind.woff2" type="font/woff2" crossorigin />
-    <script async id="weather-script" fetchpriority="low" src="./weather.js?v=4.2.2"></script>
+    <link rel="preload" as="font" href="./assets/fonts/study.woff2?v=4" type="font/woff2" crossorigin />
+    <script async id="weather-script" src="./weather.js?v=4.2.2"></script>
   </head>
   <body>
     <div id="takeoff" role="status" aria-label="正在加载学业管家">
@@ -78,13 +80,18 @@
         const html = document.documentElement
         const screen = document.getElementById('takeoff')
         const skip = screen.querySelector('button')
-        const offerSkip = setTimeout(() => { skip.hidden = false }, 4000)
-        let frameTimeout
+        const line = screen.querySelector('.boarding-line i')
+        const offerSkip = setTimeout(() => { skip.hidden = false }, 10000)
+        const loaded = new Promise(resolve => addEventListener('load', resolve, { once: true }))
+        let frameTimeout, frameReady
+        const crane = new Promise(resolve => { frameReady = resolve })
+        addEventListener('craneready', frameReady, { once: true })
+
         function enter() {
           if (!html.classList.contains('boarding')) return
           clearTimeout(offerSkip)
           clearTimeout(frameTimeout)
-          removeEventListener('craneready', enter)
+          removeEventListener('craneready', frameReady)
           screen.classList.add('departing')
           html.classList.remove('boarding')
           screen.inert = true
@@ -93,24 +100,52 @@
           dispatchEvent(new Event('studyready'))
         }
         skip.onclick = enter
-        addEventListener('craneready', enter, { once: true })
-        document.addEventListener('DOMContentLoaded', () => {
-          if (!html.classList.contains('boarding')) return
-          if (!html.classList.contains('js') || typeof makeFlight !== 'function') return enter()
-          // Open direct chapter links in place, without animating past the entire cover.
-          if (['#features', '#sky', '#faq', '#download'].includes(location.hash)) {
-            if (!scrollY) document.getElementById(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' })
-            return enter()
+
+        // Decode the CSS artwork selected by the current media queries, including the sun's cloud.
+        function backgrounds() {
+          const images = []
+          for (const [selector, pseudo] of [['.bank.left i'], ['.bank.right i'], ['.paper-grain'], ['.orb', '::after']]) {
+            const element = document.querySelector(selector)
+            if (!element) continue
+            const url = getComputedStyle(element, pseudo).backgroundImage.match(/^url\("(.*)"\)$/)
+            if (!url) continue
+            const image = new Image()
+            image.src = url[1]
+            images.push(image)
           }
-          // Restoring a scroll position beyond the cover leaves the crane offscreen.
-          if (scrollY >= document.getElementById('features').offsetTop * .96) return enter()
-          // Recover if the browser cannot start the canvas after the scripts have run.
-          frameTimeout = setTimeout(enter, 2000)
+          return images
+        }
+        document.addEventListener('DOMContentLoaded', async () => {
+          if (!html.classList.contains('boarding')) return
+          const chapter = ['#features', '#sky', '#faq', '#download'].includes(location.hash)
+          if (chapter && !scrollY) document.getElementById(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' })
+          // A hidden or unsupported canvas must never bypass the other assets.
+          if (chapter || scrollY >= document.getElementById('features').offsetTop * .96 ||
+              !html.classList.contains('js') || typeof makeFlight !== 'function') frameReady()
+          else frameTimeout = setTimeout(frameReady, 2000)
+
+          const tasks = [loaded, crane]
+          const bodyFonts = getComputedStyle(html).getPropertyValue('--body-font')
+          for (const face of document.fonts || []) {
+            if (face.family !== 'CoverText' || bodyFonts.includes(face.family)) tasks.push(face.load())
+          }
+          for (const image of [...document.images, ...backgrounds()]) {
+            if (image.decode) tasks.push(image.decode())
+          }
+          // A failed file can fall back independently. Pending files still hold the curtain.
+          let finished = 0
+          line.classList.add('measured')
+          line.style.transform = 'scaleX(0)'
+          await Promise.allSettled(tasks.map(task => task.finally(() => {
+            line.style.transform = `scaleX(${++finished / tasks.length})`
+          })))
+          await document.fonts?.ready
+          requestAnimationFrame(enter)
         }, { once: true })
       })()
     </script>
     <link rel="stylesheet" href="./demos.css?v=4.2" />
-    <link rel="stylesheet" href="./study.css?v=4.3" />
+    <link rel="stylesheet" href="./study.css?v=4.3.1" />
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <symbol id="android" viewBox="0 0 24 24">
@@ -270,7 +305,10 @@
                 <div class="device demo-device">
                   <div class="app-preview" role="group" aria-label="应用功能动画，使用示例数据">
                     <div class="slide active" data-shot="0">
-                      <img decoding="async" fetchpriority="high" data-src="./assets/hub.webp" data-mobile="./assets/compact/hub.webp" alt="学习中心的导入全部入口" draggable="false" />
+                      <picture>
+                        <source media="(max-width: 760px)" srcset="./assets/compact/hub.webp" />
+                        <img src="./assets/hub.webp" decoding="async" alt="学习中心的导入全部入口" draggable="false" />
+                      </picture>
                       <div class="summary">
                         <strong>核对教务数据</strong>
                         <div>课表 <span>3 个学期</span></div>
@@ -293,15 +331,21 @@
                       </div>
                     </div>
                     <div class="slide" data-shot="2">
-                      <img decoding="async" fetchpriority="low" data-src="./assets/grades.webp" data-mobile="./assets/compact/grades.webp" alt="按学年查看课程成绩" draggable="false" /><img
-                        class="detail" fetchpriority="low" decoding="async"
-                        data-src="./assets/detail.webp" data-mobile="./assets/compact/detail.webp"
-                        alt="程序设计基础成绩组成"
-                        draggable="false"
-                      /><i class="touch-mark"></i>
+                      <picture>
+                        <source media="(max-width: 760px)" srcset="./assets/compact/grades.webp" />
+                        <img src="./assets/grades.webp" decoding="async" alt="按学年查看课程成绩" draggable="false" />
+                      </picture>
+                      <picture>
+                        <source media="(max-width: 760px)" srcset="./assets/compact/detail.webp" />
+                        <img class="detail" src="./assets/detail.webp" decoding="async" alt="程序设计基础成绩组成" draggable="false" />
+                      </picture>
+                      <i class="touch-mark"></i>
                     </div>
                     <div class="slide" data-shot="3">
-                      <img decoding="async" fetchpriority="low" data-src="./assets/plan.webp" data-mobile="./assets/compact/plan.webp" alt="学业进度与待完成模块" draggable="false" />
+                      <picture>
+                        <source media="(max-width: 760px)" srcset="./assets/compact/plan.webp" />
+                        <img src="./assets/plan.webp" decoding="async" alt="学业进度与待完成模块" draggable="false" />
+                      </picture>
                       <div class="plan-spot"></div>
                       <div class="plan-card">
                         <span>专业基础</span><strong>还差 14 学分</strong><i></i><small>已修 27 / 41 学分</small>
@@ -374,8 +418,8 @@
               <div class="stage">
                 <button class="sky-sun" aria-label="点一下，给小太阳换个表情" data-orb></button>
                 <picture hidden>
-                  <source type="image/avif" data-srcset="./assets/compact/sky-light.avif" />
-                  <img alt="" data-src="./assets/sky-light.webp" decoding="async" />
+                  <source type="image/avif" srcset="./assets/compact/sky-light.avif" />
+                  <img alt="" src="./assets/sky-light.webp" decoding="async" />
                 </picture>
                 <canvas class="sky-banks" aria-hidden="true"></canvas>
                 <canvas class="sky-drops" aria-hidden="true"></canvas>
