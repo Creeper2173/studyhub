@@ -37,7 +37,7 @@
           <button aria-pressed="true" title="390 × 844">390</button>
           <button aria-pressed="false" title="430 × 932">430</button>
         </span>
-        <a href="./index.html?v=4.2.1">打开完整网页 ↗</a>
+        <a href="./index.html?v=4.2.2">打开完整网页 ↗</a>
       </header>
       <article><iframe title="学业管家手机预览"></iframe></article>
     </main>
@@ -56,7 +56,7 @@
         phone.parentElement.style.height = h * scale + 'px'
       }
       const weather = new URLSearchParams(location.search).get('weather')
-      const target = './index.html?v=4.2.1' + (['rain','snow'].includes(weather) ? `&weather=${weather}#sky` : '')
+      const target = './index.html?v=4.2.2' + (['rain','snow'].includes(weather) ? `&weather=${weather}#sky` : '')
       document.querySelector('header a').href = target
       if (innerWidth <= 470) {
         location.replace(target)

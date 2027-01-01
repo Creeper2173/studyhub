@@ -336,22 +336,24 @@ function createStudyWeather(stage, reducedMotion) {
     refresh()
   }).observe(stage)
   source.addEventListener('load', refresh)
-  window.addEventListener('studyready', refresh, { once: true })
-  if (touch.matches && 'requestIdleCallback' in window) {
-    window.addEventListener(
-      'studyready',
-      () => {
-        const warm = (ice) => {
-          if (d && !document.hidden) lightMap(false, ice, 1)
-        }
-        requestIdleCallback(() => {
-          warm(false)
-          requestIdleCallback(() => warm(true))
-        })
-      },
-      { once: true },
-    )
+  function warmDaylight() {
+    const warm = (ice) => {
+      if (d && !document.hidden) lightMap(false, ice, 1)
+    }
+    requestIdleCallback(() => {
+      warm(false)
+      requestIdleCallback(() => warm(true))
+    })
   }
+  function startWeather() {
+    refresh()
+    if (!touch.matches || !('requestIdleCallback' in window)) return
+    if (source.naturalWidth) warmDaylight()
+    else source.addEventListener('load', warmDaylight, { once: true })
+  }
+  if (document.documentElement.classList.contains('boarding'))
+    window.addEventListener('studyready', startWeather, { once: true })
+  else startWeather()
   document.addEventListener('visibilitychange', refresh)
   reducedMotion.addEventListener('change', refresh)
   return (mode, level, dark) => {

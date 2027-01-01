@@ -287,7 +287,7 @@ function makeFlight(canvas, grass, launch, reduced) {
   }
   function render(now) {
     frame = 0
-    if (!visible || document.hidden || !width) return
+    if (!visible || document.hidden || !width || !height) return
     const still = reduced.matches
     const dt = min(0.05, (now - last) / 1000)
     last = now
@@ -373,8 +373,10 @@ function makeFlight(canvas, grass, launch, reduced) {
       document.documentElement.dataset.theme === 'night',
     )
     g.globalAlpha = 1
-    if (!still && !document.documentElement.classList.contains('boarding'))
-      frame = requestAnimationFrame(render)
+    // Only the cover can dismiss the loader. studyready schedules the next frame.
+    if (document.documentElement.classList.contains('boarding')) {
+      if (launch) window.dispatchEvent(new Event('craneready'))
+    } else if (!still) request()
   }
   function request() {
     if (!frame && visible && !document.hidden) frame = requestAnimationFrame(render)

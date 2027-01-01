@@ -76,7 +76,7 @@ const sky = $('.theater'),
   modes = all('.modes button')
 const strength = $('.strength'),
   levels = all('button', strength)
-const weather = typeof createStudyWeather === 'function' ? createStudyWeather($('.stage'), reduced) : () => {}
+let weather
 const animations = new WeakMap()
 function playMotion(el, frames, options) {
   animations.get(el)?.cancel()
@@ -132,7 +132,7 @@ function skyUpdate(hour, mode) {
     levels.forEach((button, i) => (button.textContent = labels[i]))
     press(levels, level - 1)
   }
-  weather(mode, level, night)
+  weather?.(mode, level, night)
   press(hours, hour)
   press(
     modes,
@@ -154,6 +154,14 @@ levels.forEach(
 )
 const previewWeather = new URLSearchParams(location.search).get('weather')
 skyUpdate(1, ['rain', 'snow'].includes(previewWeather) ? previewWeather : 'sun')
+// The user can change the forecast while the optional weather script is in flight.
+function connectWeather() {
+  weather = createStudyWeather($('.stage'), reduced)
+  const { weather: mode, level, hour } = sky.dataset
+  weather(mode, Number(level), hour === '0' || hour === '4')
+}
+if (typeof createStudyWeather === 'function') connectWeather()
+else $('#weather-script').addEventListener('load', connectWeather, { once: true })
 // Video sources are attached only after an explicit play request.
 const videos = [
   ['academic', '在学习中心查看学分进度、切换成绩学年，再打开单科成绩明细。'],
