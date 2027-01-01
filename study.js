@@ -1,6 +1,7 @@
 'use strict'
 const $ = (pattern, root = document) => root.querySelector(pattern)
 const all = (pattern, root = document) => Array.from(root.querySelectorAll(pattern))
+const touch = matchMedia('(pointer: coarse)')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const root = document.documentElement
 const header = $('.header'),
@@ -75,7 +76,19 @@ const sky = $('.theater'),
   modes = all('.modes button')
 const strength = $('.strength'),
   levels = all('button', strength)
-const weather = createStudyWeather($('.stage'), reduced)
+const weather = typeof createStudyWeather === 'function' ? createStudyWeather($('.stage'), reduced) : () => {}
+const animations = new WeakMap()
+function playMotion(el, frames, options) {
+  animations.get(el)?.cancel()
+  animations.set(el, el.animate(frames, options))
+}
+function crossfade(layer, previous, duration) {
+  if (!touch.matches || reduced.matches || !previous) return
+  layer.style.background = previous
+  playMotion(layer, [{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-out' })
+}
+let skyGradient
+
 const intensity = { rain: 3, snow: 3 }
 function skyUpdate(hour, mode) {
   const wet = mode !== 'sun'
@@ -104,6 +117,9 @@ function skyUpdate(hour, mode) {
     '--weather-duration': changed ? '1.65s' : '.68s',
     '--cloud-filter': night ? 'hue-rotate(175deg)' : 'none',
   }
+  const gradient = `linear-gradient(155deg, ${style['--weather-bg']} 22%, ${style['--weather-fade']})`
+  if (gradient !== skyGradient) crossfade($('.horizon i'), skyGradient, changed ? 1650 : 680)
+  skyGradient = gradient
   Object.entries(style).forEach(([k, v]) => sky.style.setProperty(k, v))
   const sun = $('.sky-sun', sky)
   sun.disabled = wet
@@ -178,8 +194,9 @@ $('.sky-sun').onclick = () => nudge($('.sky-sun'))
 const launch = $('.launch'),
   pin = $('.pin'),
   journey = $('.journey')
-const fly = makeFlight($('.crane'), $('.bent-grass'), launch, reduced)
-const returning = makeFlight($('.returning'), null, null, reduced)
+const flight = typeof makeFlight === 'function' ? makeFlight : () => () => {}
+const fly = flight($('.crane'), $('.bent-grass'), launch, reduced)
+const returning = flight($('.returning'), null, null, reduced)
 function setMenu(open) {
   header.classList.toggle('open', open)
   menu.setAttribute('aria-expanded', open)
@@ -265,9 +282,9 @@ const haze = $('.pin .haze'),
   ridge = $('.pin .ridge'),
   hill = $('.pin .slope'),
   near = $('.pin .near'),
-  grass = $('.bent-grass'),
+  grass = $('.verge'),
   shade = $('.shade')
-const pages = Array.from({ length: 12 }, (_, i) => {
+const pages = Array.from({ length: touch.matches ? 5 : 12 }, (_, i) => {
   const sheet = document.createElement('i')
   $('.sheets').append(sheet)
   sheet.style.width = `${2.6 + (i % 4) * 1.7}vmin`
@@ -284,6 +301,7 @@ let current = -1,
 function change(index, animate) {
   if (current === index) return
   const dir = Math.sign(index - current)
+  if (animate && root.dataset.theme === 'day') crossfade($('i', paperSky), colors[current], 570)
   current = index
   press(tabs, index)
   slides.forEach((el, i) => {
@@ -295,8 +313,8 @@ function change(index, animate) {
     $('span', el).innerHTML = noteArt[index][i]
     if (!animate || reduced.matches) return
     const side = i ? 1 : -1
-    el.getAnimations().forEach((a) => a.cancel())
-    el.animate(
+    playMotion(
+      el,
       [
         { transform: 'translate3d(0,0,0) rotate(0deg)' },
         {
@@ -309,27 +327,30 @@ function change(index, animate) {
       { duration: 740, delay: 60 * i, easing: ease },
     )
   })
-  root.style.setProperty('--tint', colors[index])
+  paperSky.style.setProperty('--tint', colors[index])
   title.textContent = tabs[index].textContent
   description.textContent = descriptions[index]
   number.textContent = `0${index + 1}`
   $('.feature-list i').style.transform = `translateX(${index * 100}%)`
   if (animate && !reduced.matches) {
-    phone.getAnimations().forEach((a) => a.cancel())
-    phone.animate([{ rotate: 'y 0deg' }, { rotate: `y ${dir * -14}deg`, offset: 0.31 }, { rotate: 'y 0deg' }], {
-      duration: 640,
-      easing: ease,
-    })
+    playMotion(
+      phone,
+      [{ rotate: 'y 0deg' }, { rotate: `y ${dir * -14}deg`, offset: 0.31 }, { rotate: 'y 0deg' }],
+      {
+        duration: 640,
+        easing: ease,
+      },
+    )
     for (const [i, el] of [title, number, description].entries()) {
-      el.getAnimations().forEach((a) => a.cancel())
-      el.animate(
+      playMotion(
+        el,
         [
           {
             opacity: 0,
             transform: `translate3d(0,${dir * 16}px,0)`,
-            clipPath: `inset(${dir > 0 ? '100% 0 0' : '0 0 100%'})`,
+            ...(!touch.matches && { clipPath: `inset(${dir > 0 ? '100% 0 0' : '0 0 100%'})` }),
           },
-          { opacity: 1, transform: 'none', clipPath: 'inset(0%)' },
+          { opacity: 1, transform: 'none', ...(!touch.matches && { clipPath: 'inset(0%)' }) },
         ],
         { duration: 530, delay: 45 * i, easing: ease, fill: 'backwards' },
       )
@@ -354,11 +375,14 @@ showcase.addEventListener('pointerdown', (e) => {
 })
 showcase.addEventListener('pointermove', (e) => {
   if (!swiping || !e.isPrimary || reduced.matches) return
+  if (Math.abs(e.clientY - swiping.y) > Math.abs(e.clientX - swiping.x)) return
   const delta = Math.max(-85, Math.min(85, e.clientX - swiping.x))
-  phone.style.transform = `translate3d(${delta * 0.41}px,0,0) rotateY(${delta * 0.24}deg) rotateZ(${delta * 0.019}deg)`
+  phone.style.translate = `${delta * 0.41}px 0`
+  phone.style.rotate = `y ${delta * 0.24}deg`
 })
 showcase.addEventListener('pointercancel', () => {
   swiping = null
+  phone.style.translate = phone.style.rotate = ''
   update()
 })
 showcase.addEventListener('pointerup', (e) => {
@@ -366,6 +390,7 @@ showcase.addEventListener('pointerup', (e) => {
   const dx = e.clientX - swiping.x,
     dy = e.clientY - swiping.y
   swiping = null
+  phone.style.translate = phone.style.rotate = ''
   if (Math.abs(dx) > Math.max(30, Math.abs(dy))) choose(current + (dx < 0 ? 1 : -1))
   else if (Math.abs(dx) < 9 && Math.abs(dy) < 9 && !reduced.matches) {
     const slide = slides[current]
@@ -375,73 +400,169 @@ showcase.addEventListener('pointerup', (e) => {
   }
   update()
 })
-function position(el, x, y, scale = 1, angle = 0) {
-  el.style.transform = `translate3d(${x}%,${y}%,0) rotate(${angle}deg) scale(${scale})`
-}
-function paint(p, chapter, wipe) {
-  const still = reduced.matches,
-    t = still ? +(p >= 0.54) : p
-  const enter = ramp(t, 0.38, 0.955),
-    rise = ramp(t, 0.05, 0.98),
-    arc = Math.sin(rise * Math.PI)
-  const wasOn = chapters.classList.contains('entered'),
-    open = t > 0.31
-  chapters.classList.toggle('entered', open)
-  launch.inert = cover.inert = t > 0.3
-  change(Math.round(chapter), wasOn && open)
-  fly(t)
-  if (t < 1 || cover.style.visibility !== 'hidden') {
-    checkmark.style.opacity = still ? 1 : 1 - ramp(t, 0.2, 0.55) + ramp(t, 0.79, 0.97)
-    cover.style.visibility = t === 1 ? 'hidden' : 'visible'
-    letters.forEach((letter, i) => {
-      const out = ramp(t, 0.025 * i, 0.316 + 0.033 * i)
-      letter.style.opacity = 1 - out
-      position(letter, (-1.5 + i) * out * 49, 78 * out, 1 + out * 0.22, (-1.5 + i) * out * 12)
-    })
-    for (const el of [tagline, foot]) {
-      const exit = ramp(t, 0, el === foot ? 0.23 : 0.34)
-      el.style.opacity = 1 - exit
-      position(el, 0, 45 * exit)
+// Describe the scene once. Touch browsers that support scroll timelines can sample
+// the transforms in their compositor even while the main thread is busy painting.
+const supportsTracks = 'ScrollTimeline' in window && 'rangeStart' in Animation.prototype
+const pose = (x, y, scale = 1, angle = 0) => `translate3d(${x}%,${y}%,0) rotate(${angle}deg) scale(${scale})`
+const irisParts = all('.modes,.hours,.weather-detail')
+const leaves = $('.leaves')
+const decorations = all('.demo-controls,.live,.orbit')
+const motion = []
+let timeline, layoutKey, paintTracks
+function buildTracks() {
+  const still = reduced.matches
+  const native = touch.matches && supportsTracks && !still
+  const key = [
+    native,
+    still,
+    entry,
+    step,
+    viewHeight,
+    skyAt,
+    innerWidth,
+    Math.round(cx),
+    Math.round(cy),
+    Math.round(openingRadius),
+  ].join('/')
+  if (key === layoutKey) return
+  layoutKey = key
+  for (const animation of motion) animation.cancel()
+  motion.length = 0
+  timeline = native ? new ScrollTimeline({ source: document.scrollingElement }) : null
+  const manual = []
+  const width = innerWidth
+  const irisStart = skyAt - viewHeight
+  const chapterEnd = entry + 3 * step
+  function track(el, start, end, count, sample) {
+    if (timeline) {
+      // Collapse holds. Repeating the same pose for dozens of samples is expensive
+      // when a WebView first attaches a layer to its scroll timeline.
+      const keys = []
+      let previous, hold
+      for (let i = 0; i <= count; i++) {
+        const offset = i / count,
+          key = sample(offset)
+        if (previous && Object.keys(key).every((prop) => previous[prop] === key[prop])) {
+          hold = { ...key, offset }
+        } else {
+          if (hold) keys.push(hold)
+          keys.push({ ...key, offset })
+          previous = key
+          hold = null
+        }
+      }
+      if (hold) keys.push(hold)
+      for (const prop in keys[0]) el.style[prop] = ''
+      motion.push(el.animate(keys, { timeline, rangeStart: `${start}px`, rangeEnd: `${end}px`, fill: 'both' }))
+    } else {
+      let previous = -1
+      manual.push((y) => {
+        const t = clamp((y - start) / (end - start))
+        if (t === previous) return
+        previous = t
+        Object.assign(el.style, sample(t))
+      })
     }
-    position(bankA, -30 * rise, 43 * rise, 1 + rise * 0.35)
-    position(bankB, 29 * rise, 71 * rise, 1 + rise * 0.41)
-    position(ridge, 0, 99 * rise, 1 + 0.7 * rise)
-    position(hill, 0, 121 * rise, 1 + rise * 0.85)
-    position(near, 0, 172 * rise, 1 + rise * 1.1)
-    position(grass, 0, 214 * rise, 1 + rise * 1.3)
-    haze.style.opacity = shade.style.opacity = 1 - rise
-    paperSky.style.opacity = ramp(t, 0.24, 0.96) * 0.97
   }
-  if (!open && t === 0) {
-    pages.forEach((s) => (s.style.opacity = 0))
-    return
+  fly.attach?.(native ? track : null, entry)
+  const opening = (el, sample) => track(el, 0, entry, 16, sample)
+  const toSky = (el, sample) => track(el, irisStart, skyAt, 24, (t) => sample(ramp(t, 0.11, 0.975), t))
+  opening(checkmark, (t) => ({ opacity: still ? 1 : 1 - ramp(t, 0.2, 0.55) + ramp(t, 0.79, 0.97) }))
+  letters.forEach((letter, i) =>
+    opening(letter, (t) => {
+      const out = ramp(t, 0.025 * i, 0.316 + 0.033 * i)
+      return {
+        opacity: 1 - out,
+        transform: pose((i - 1.5) * out * 49, 78 * out, 1 + out * 0.22, (i - 1.5) * out * 12),
+      }
+    }),
+  )
+  for (const el of [tagline, foot])
+    opening(el, (t) => {
+      const exit = ramp(t, 0, el === foot ? 0.23 : 0.34)
+      return { opacity: 1 - exit, transform: pose(0, 45 * exit) }
+    })
+  for (const [el, dx, dy, zoom] of [
+    [bankA, -30, 43, 0.35],
+    [bankB, 29, 71, 0.41],
+    [ridge, 0, 99, 0.7],
+    [hill, 0, 121, 0.85],
+    [near, 0, 172, 1.1],
+    [grass, 0, 214, 1.3],
+  ])
+    opening(el, (t) => {
+      const rise = ramp(t, 0.05, 0.98)
+      return { transform: pose(dx * rise, dy * rise, 1 + zoom * rise) }
+    })
+  for (const el of [haze, shade]) opening(el, (t) => ({ opacity: 1 - ramp(t, 0.05, 0.98) }))
+  opening(paperSky, (t) => ({ opacity: ramp(t, 0.24, 0.96) * (native ? 1 : 0.97) }))
+  opening(chapters, (t) => ({ opacity: ramp(t, 0.42, 0.76) }))
+  const journeyTrack = (el, end, sample) =>
+    track(el, 0, end, 48, (fraction) => {
+      const y = fraction * end,
+        t = clamp(y / entry)
+      const chapter = 3 * clamp((y - entry) / (3 * step))
+      const wipe = still ? 0 : ramp((y - irisStart) / viewHeight, 0.11, 0.975)
+      return sample(t, chapter, wipe, 1 - ramp(t, 0.38, 0.955), still ? 0 : Math.sin(chapter * Math.PI * 2))
+    })
+  pages.forEach((sheet, i) =>
+    journeyTrack(sheet, chapterEnd, (t, chapter) => {
+      const arc = Math.sin(ramp(t, 0.05, 0.98) * Math.PI),
+        enter = ramp(t, 0.38, 0.955)
+      const q = chapter * 0.89 + i * 2.47 + t * 2.17
+      const x = 50 + (i % 2 ? 1 : -1) * ((28 + 16 * Math.cos(q)) * enter + arc * (20 + (i % 3) * 7))
+      const y = 58 + 41 * Math.sin(q) + (1 - enter) * 31,
+        z = 1.3 + 0.92 * Math.cos(q) + arc * 2
+      return {
+        opacity: still ? 0 : ramp(t, 0.22, 0.6) * (0.25 + arc * 0.61) * clamp((Math.abs(x - 50) - 14) / 15),
+        transform: `translate3d(${(x * width) / 100}px,${(y * viewHeight) / 100}px,0) rotateY(${64 * q}deg) rotateX(${47 * q}deg) rotateZ(${38 * q}deg) scale(${z})`,
+      }
+    }),
+  )
+  for (const el of [chapterInfo, strip])
+    journeyTrack(el, skyAt, (t, _, wipe, exit) => {
+      const fade = ramp(wipe, 0, 0.255)
+      return {
+        opacity: ramp(t, 0.61, 0.88) * (1 - fade),
+        transform: pose(0, el === strip ? exit * 56 - 25 * fade : exit * 37 - 12 * fade),
+      }
+    })
+  for (const el of decorations)
+    journeyTrack(el, skyAt, (t, _, wipe) => ({
+      opacity: ramp(t, 0.71, 0.97) * (1 - ramp(wipe, 0, 0.255)),
+    }))
+  journeyTrack(leaves, skyAt, (t, _, wipe, exit, angle) => ({
+    opacity: ramp(t, 0.67, 0.95) * (1 - ramp(wipe, 0.01, 0.36)),
+    transform: `scale(${1 - exit * 0.46}) rotate(${exit * 52 + angle * 5}deg)`,
+  }))
+  journeyTrack(phone, chapterEnd, (t, chapter, wipe, exit, angle) => ({
+    transform: `translate3d(${exit * 24}%,${exit * 83}%,0) rotateY(${exit * -68 + angle * 8}deg) rotateZ(${exit * 23 + angle * 2.2}deg) scale(${1 - exit * 0.38})`,
+  }))
+  if (!still) {
+    toSky(sky, (wipe, t) => ({
+      transform: `translate3d(0,${(t - 1) * viewHeight}px,0)`,
+      clipPath: `circle(${openingRadius * wipe}px at ${cx}px ${cy}px)`,
+    }))
+    toSky(weatherTitle, (wipe) => {
+      const heading = ramp(wipe, 0.78, 0.995)
+      return { opacity: heading, transform: `translateY(${(1 - heading) * 21}px)` }
+    })
+    for (const el of irisParts) toSky(el, (wipe) => ({ opacity: ramp(wipe, 0.39, 0.69) }))
+    toSky(weatherBody, (wipe) => ({
+      opacity: ramp(wipe, 0.035, 0.29),
+      transform: `scale(${0.68 + wipe * 0.32})`,
+    }))
+  } else {
+    for (const el of [sky, weatherTitle, weatherBody, ...irisParts]) {
+      el.style.transform = el.style.opacity = el.style.clipPath = ''
+    }
   }
-  const exit = 1 - enter,
-    angle = still ? 0 : Math.sin(chapter * Math.PI * 2)
-  const direction = [-1, 1, -1, 1]
-  for (const [i, sheet] of pages.entries()) {
-    const side = direction[i % 4],
-      q = chapter * 0.89 + i * 2.47 + t * 2.17
-    const x = 50 + side * ((28 + 16 * Math.cos(q)) * enter + arc * (20 + (i % 3) * 7)),
-      y = 58 + 41 * Math.sin(q) + exit * 31
-    const z = 1.3 + 0.92 * Math.cos(q) + arc * 2
-    sheet.style.opacity = still ? 0 : ramp(t, 0.22, 0.6) * (0.25 + arc * 0.61) * clamp((Math.abs(x - 50) - 14) / 15)
-    sheet.style.transform = `translate3d(${x}vw,${y}svh,0) rotateY(${64 * q}deg) rotateX(${47 * q}deg) rotateZ(${38 * q}deg) scale(${z})`
+  paintTracks = (y) => {
+    for (const apply of manual) apply(y)
   }
-  chapters.style.opacity = ramp(t, 0.42, 0.76)
-  const exitCopy = ramp(wipe, 0, 0.255),
-    exitNotes = ramp(wipe, 0.01, 0.36)
-  chapterInfo.style.opacity = strip.style.opacity = ramp(t, 0.61, 0.88) * (1 - exitCopy)
-  $('.demo-controls').style.opacity =
-    $('.live').style.opacity =
-    $('.orbit').style.opacity =
-      ramp(t, 0.71, 0.97) * (1 - exitCopy)
-  $('.leaves').style.opacity = ramp(t, 0.67, 0.95) * (1 - exitNotes)
-  $('.leaves').style.transform = `scale(${0.54 + enter * 0.46}) rotate(${exit * 52 + angle * 5}deg)`
-  position(chapterInfo, 0, exit * 37 - 12 * exitCopy)
-  position(strip, 0, exit * 56 - 25 * exitCopy)
-  if (!swiping)
-    phone.style.transform = `translate3d(${exit * 24}%,${exit * 83}%,0) rotateY(${exit * -68 + angle * 8}deg) rotateZ(${exit * 23 + angle * 2.2}deg) scale(${1 - exit * 0.38})`
+}
+function setInert(el, inactive) {
+  if (el.inert !== inactive) el.inert = inactive
 }
 // Only interpolate the camera. Wheel, touch, history and keyboard scrolling stay native.
 // When input stops on the close-up, finish the shot without changing the scroll offset.
@@ -458,7 +579,7 @@ let viewHeight = 1,
 const weatherStop = $('#sky'),
   weatherBody = $('.theater-wrap'),
   weatherTitle = $('.sky-heading')
-const weatherTools = all('.modes,.hours,.weather-detail')
+
 function draw(now) {
   queued = 0
   const dt = Math.min(0.05, (now - lastTick) / 1000)
@@ -468,27 +589,25 @@ function draw(now) {
     reduced.matches || Math.abs(gap) < 0.0007
       ? goal
       : camera + Math.sign(gap) * Math.min(dt * 1.94, Math.abs(gap) * (1 - Math.exp(-dt * 18)))
-  const y = Math.max(0, scrollY)
-  const p = clamp(camera),
+  const y = previousY
+  const p = reduced.matches ? +(camera >= 0.54) : timeline ? clamp(y / entry) : clamp(camera),
     chapter = Math.max(0, Math.min(3, (y - entry) / step))
-  const wipe = ramp((y - skyAt) / viewHeight, -0.89, -0.025)
+  const wipe = reduced.matches
+    ? +(y >= skyAt - viewHeight * 0.5)
+    : ramp((y - skyAt) / viewHeight, -0.89, -0.025)
   const index = y >= faqAt - innerHeight * 0.33 ? 3 : wipe > 0.52 ? 2 : p > 0.54 ? 1 : 0
-  if (y < skyAt + viewHeight || current === -1) paint(p, chapter, reduced.matches ? 0 : wipe)
-  const iris = !reduced.matches && y > skyAt - viewHeight && y < skyAt
+  const wasOn = chapters.classList.contains('entered')
+  const open = !!timeline || p > 0.31
+  if (wasOn !== open) chapters.classList.toggle('entered', open)
+  setInert(launch, p > 0.3)
+  setInert(cover, p > 0.3)
+  change(Math.round(chapter), wasOn && p > 0.31 && wipe === 0)
+  fly(reduced.matches ? p : timeline && camera > 0.96 ? 1 : camera)
+  if (!timeline) paintTracks(p < 1 ? p * entry : Math.max(y, entry))
   const hidden = !reduced.matches && y <= skyAt - viewHeight
-  sky.style.visibility = hidden ? 'hidden' : 'visible'
-  sky.style.transform = iris ? `translate3d(0,${y - skyAt}px,0)` : 'none'
-  sky.style.clipPath = iris ? `circle(${openingRadius * wipe}px at ${cx}px ${cy}px)` : 'none'
-  // The opening starts on the device. Keep whole lines clear of its moving edge.
-  const heading = iris ? ramp(wipe, 0.78, 0.995) : 1,
-    controls = iris ? ramp(wipe, 0.39, 0.69) : 1
-  weatherTitle.style.opacity = heading
-  weatherTitle.style.transform = `translateY(${(1 - heading) * 21}px)`
-  for (const el of weatherTools) el.style.opacity = controls
-  weatherBody.style.opacity = iris ? ramp(wipe, 0.035, 0.29) : 1
-  weatherBody.style.transform = iris ? `scale(${0.68 + wipe * 0.32})` : 'none'
-  sky.inert = hidden || (iris && wipe < 0.62)
-  chapters.inert = p < 0.68 || (!reduced.matches && wipe > 0.2)
+  if (hidden !== (sky.style.visibility === 'hidden')) sky.style.visibility = hidden ? 'hidden' : 'visible'
+  setInert(sky, !reduced.matches && wipe < 0.62)
+  setInert(chapters, p < 0.68 || (!reduced.matches && wipe > 0.2))
   header.classList.toggle('scrolled', wipe > 0.48)
   if (index !== active) {
     active = index
@@ -511,8 +630,12 @@ function update(immediate = false) {
   // If the hand reverses after a pause, continue from the settled pose instead
   // of jumping back to the old scroll fraction. Neither route writes scrollY.
   goal = !settle ? raw : settle.end ? clamp(raw / settle.at) : clamp((raw - settle.at) / (1 - settle.at))
-  if (immediate || reduced.matches || y > skyAt - viewHeight) camera = goal
-  if (!reduced.matches && goal > 0 && goal < 1) {
+  if (immediate || reduced.matches || y > skyAt - viewHeight || (timeline && Math.abs(goal - camera) < 0.28)) {
+    camera = goal
+    // Feed an already scheduled canvas frame before it renders this scroll offset.
+    if (timeline) fly(camera > 0.96 ? 1 : camera)
+  }
+  if (!timeline && !reduced.matches && goal > 0 && goal < 1) {
     restTimer = setTimeout(() => {
       const end = +(raw > (movingUp ? 0.64 : 0.34))
       if (!settle || settle.end !== end) settle = { at: raw, end }
@@ -533,6 +656,7 @@ function measure() {
   cx = box.left + box.width / 2
   cy = box.top - area.top + box.height / 2
   openingRadius = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, sky.offsetHeight - cy)) + 3
+  buildTracks()
   weatherBody.style.transformOrigin = `${cx - weatherBody.offsetLeft}px ${cy - weatherBody.offsetTop}px`
   update(true)
 }
@@ -582,6 +706,7 @@ for (const link of all('a[href="#features"],a[href="#sky"]'))
 const resize = new ResizeObserver(measure)
 for (const el of [journey, sky, showcase]) resize.observe(el)
 reduced.addEventListener('change', measure)
+touch.addEventListener('change', measure)
 const reveal = new IntersectionObserver(
   (entries) =>
     entries.forEach(({ target, isIntersecting }) => {
@@ -599,7 +724,9 @@ const quiet = new IntersectionObserver((entries) =>
 all('.pin,.theater,.footer').forEach((el) => quiet.observe(el))
 root.classList.add('js')
 measure()
-if (!reduced.matches && scrollY < 10 && !location.hash) {
+function welcome() {
+  measure()
+  if (reduced.matches || scrollY >= 10 || location.hash) return
   ;[...letters, tagline, foot].forEach((el, i) =>
     el.animate(
       [
@@ -610,3 +737,5 @@ if (!reduced.matches && scrollY < 10 && !location.hash) {
     ),
   )
 }
+if (root.classList.contains('boarding')) addEventListener('studyready', welcome, { once: true })
+else welcome()

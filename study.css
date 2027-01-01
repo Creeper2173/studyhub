@@ -306,7 +306,7 @@ nav a[aria-current]:after {
 .ridge,
 .slope,
 .near,
-.bent-grass,
+.verge,
 .bank {
   position: absolute;
   left: 0;
@@ -334,8 +334,14 @@ nav a[aria-current]:after {
   height: 43%;
   background-image: url(./assets/near.webp);
 }
-.bent-grass {
+.verge {
   height: 35%;
+}
+.bent-grass {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
   filter: blur(0.6px);
 }
 .bank {
@@ -1845,5 +1851,47 @@ h1 span {
   .journey {
     height: calc(var(--view) * 1.36 + var(--entry) + 3 * var(--stride));
     margin-bottom: 0;
+  }
+}
+
+/* Let the compositor move the grass and blend two painted skies on touch screens. */
+.paper-sky i, .horizon i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes grass-wind {
+  from {transform: skewX(-4deg)}
+  to {transform: skewX(4deg)}
+}
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .bent-grass {
+    filter: none;
+    animation: grass-wind 2.4s ease-in-out infinite alternate;
+  }
+  .paper-grain, .leaf:before {
+    mix-blend-mode: normal;
+    opacity: .028;
+  }
+  .header.scrolled, .header.open {
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--paper) 96%, transparent);
+  }
+  .header, .paper-sky, .theater, .horizon {transition: none}
+  .leaf path {animation: none}
+  .horizon {
+    mask-image: none;
+    background: linear-gradient(155deg, var(--weather-bg) 22%, var(--weather-fade));
+  }
+  .stage:before {transition: opacity var(--weather-duration)}
+  .active .week-grid span {animation: none}
+  .active .week-grid {animation: class-in .55s .2s var(--ease) both}
+  .summary {box-shadow: 0 0 0 110cqw #2223}
+  .plan-card {box-shadow: 0 4cqw 12cqw #271b1638, 0 0 0 110cqw #100d062e}
+  .features { contain: layout paint style }
+  .features[inert] .app-preview *, .features[inert] .orbit i { animation-play-state: paused !important }
+  .features, .sheets i, .device, .paper-sky {
+    will-change: transform, opacity;
   }
 }

@@ -10,13 +10,133 @@
     />
     <title>学业管家 StudyHub · 你的大学课表与学业助手</title>
     <link rel="icon" href="./assets/icon.png" />
-    <link rel="stylesheet" href="./demos.css?v=4.1" />
-    <link rel="stylesheet" href="./study.css?v=4.1" />
-    <script defer src="./weather.js?v=2"></script>
-    <script defer src="./flight.js?v=4.1"></script>
-    <script defer src="./study.js?v=4.1"></script>
+    <style>
+      #takeoff { display: none }
+      html.boarding { overflow: hidden; background: #c1e1df; scroll-behavior: auto }
+      .boarding body > :not(#takeoff) { visibility: hidden }
+      .boarding main *, .boarding footer * { animation-play-state: paused !important }
+      .boarding #takeoff, #takeoff.departing {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+        background: linear-gradient(172deg, #a7d5dc 0%, #d7ebe0 48%, #fff9de 87%);
+        color: #173b31; font: 500 13px/1.5 system-ui, sans-serif; touch-action: none;
+        transition: opacity .32s ease-out;
+      }
+      #takeoff.departing { opacity: 0; pointer-events: none }
+      .boarding-art { width: min(56vw, 228px); text-align: center }
+      .boarding-art svg { display: block; width: 64%; margin: 0 auto 22px; overflow: visible; animation: soar 2.6s ease-in-out infinite }
+      .boarding-art .wing { transform-origin: 77px 75px; animation: fold 2.6s ease-in-out infinite }
+      .boarding-art .far-wing { transform-origin: 79px 73px; animation: fold 2.6s -.16s ease-in-out infinite reverse }
+      .boarding-line { height: 2px; background: #244a3926; overflow: hidden }
+      .boarding-line i { display: block; height: 100%; background: #d73c22; transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out }
+      .boarding-caption { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; letter-spacing: .12em }
+      .boarding-caption b { font: 500 12px/1.5 ui-monospace, monospace; letter-spacing: .03em }
+      #takeoff button { color: inherit; border: 0; background: none; padding: 12px; margin-top: 14px; text-decoration: underline }
+      @keyframes soar { 0%,100% {transform:translateY(6px) rotate(-3deg)} 50% {transform:translateY(-7px) rotate(2deg)} }
+      @keyframes fold { 0%,100% {transform:skewX(4deg) scaleY(.96)} 50% {transform:skewX(-12deg) scaleY(.5)} }
+      @media (prefers-reduced-motion: reduce) {
+        #takeoff, #takeoff * { animation: none !important; transition: none !important }
+      }
+    </style>
+    <script>document.documentElement.classList.add('boarding')</script>
+    <link rel="preload" as="style" href="./demos.css?v=4.2" />
+    <link rel="preload" as="style" href="./study.css?v=4.2" />
+    <script defer src="./weather.js?v=4.2"></script>
+    <script defer src="./flight.js?v=4.2"></script>
+    <script defer src="./study.js?v=4.2"></script>
   </head>
   <body>
+    <div id="takeoff" role="status" aria-label="正在加载学业管家">
+      <div class="boarding-art">
+        <svg viewBox="0 0 160 106" aria-hidden="true">
+          <g class="far-wing">
+            <path fill="#bf2611" d="M49 68 111 13 89 83Z" />
+            <path fill="#ff6241" d="M111 13 89 83 77 74Z" />
+          </g>
+          <path fill="#d62c13" d="m5 60 70 13 7 23Z" />
+          <path fill="#ff5732" d="m5 60 64 21 13 15Z" />
+          <path fill="#982113" d="m77 76 51-45-46 65Z" />
+          <path fill="#f64720" d="m82 96 46-65-5 18Z" />
+          <path fill="#b22110" d="m123 49 5-18 29 25Z" />
+          <path fill="#ff6140" d="m128 31 5 12 24 13Z" />
+          <g class="wing">
+            <path fill="#e1361b" d="M18 3 98 68 82 96 53 80Z" />
+            <path fill="#ff5c36" d="M18 3 98 68 77 75Z" />
+            <path fill="#bc2210" d="M18 3 53 80 82 96Z" />
+            <path fill="#f34827" d="M77 75 98 68 82 96Z" />
+          </g>
+        </svg>
+        <div class="boarding-line"><i></i></div>
+        <div class="boarding-caption">学业管家<b aria-hidden="true">0%</b></div>
+        <button hidden type="button">先进入网页</button>
+      </div>
+    </div>
+    <script>
+      // Start before the stylesheets. The loader needs no external images or fonts.
+      (() => {
+        const html = document.documentElement
+        const screen = document.getElementById('takeoff')
+        const bar = screen.querySelector('i'), label = screen.querySelector('b'), skip = screen.querySelector('button')
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+        const loaded = new Promise(resolve => addEventListener('load', resolve, { once: true }))
+        let finished = false, fraction = 0
+        function advance(weight) {
+          if (finished) return
+          fraction = Math.min(1, fraction + weight)
+          bar.style.transform = `scaleX(${fraction})`
+          label.textContent = `${Math.round(fraction * 100)}%`
+        }
+        function enter() {
+          if (finished) return
+          finished = true
+          clearTimeout(timeout)
+          screen.classList.add('departing')
+          html.classList.remove('boarding')
+          screen.inert = true
+          screen.addEventListener('transitionend', e => { if (e.target === screen) screen.remove() })
+          setTimeout(() => screen.remove(), 380)
+          dispatchEvent(new Event('studyready'))
+        }
+        skip.onclick = enter
+        const timeout = setTimeout(() => { skip.hidden = false }, 12000)
+        const backgrounds = ['ridge.webp', 'slope.webp', 'near.webp', 'cirrus.webp', 'vapor.webp', 'paper.png', 'cloud.webp']
+        function watch(jobs, weight) {
+          const complete = () => advance(weight / jobs.length)
+          return Promise.all(jobs.map(job => job.then(complete, complete)))
+        }
+        function decoded(img) {
+          if (img.decode) return img.decode()
+          if (img.complete) return Promise.resolve()
+          return new Promise(resolve => {
+            img.addEventListener('load', resolve, {once: true})
+            img.addEventListener('error', resolve, {once: true})
+          })
+        }
+        const scenery = watch(backgrounds.map(file => {
+          const img = new Image()
+          img.src = './assets/' + file
+          return decoded(img)
+        }), .42)
+        document.addEventListener('DOMContentLoaded', async () => {
+          try {
+            const jobs = Array.from(document.images, decoded)
+            if (document.fonts) {
+              for (const font of document.fonts) jobs.push(font.load())
+              jobs.push(document.fonts.ready)
+            }
+            jobs.push(loaded)
+            await Promise.all([scenery, watch(jobs, .54)])
+            // A layout/observer pass and the first canvas frame must precede the reveal.
+            await frame()
+            await frame()
+            advance(.04)
+          } finally {
+            enter()
+          }
+        }, { once: true })
+      })()
+    </script>
+    <link rel="stylesheet" href="./demos.css?v=4.2" />
+    <link rel="stylesheet" href="./study.css?v=4.2" />
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <symbol id="android" viewBox="0 0 24 24">
@@ -119,7 +239,7 @@
             <div class="ridge"></div>
             <div class="slope"></div>
             <div class="near"></div>
-            <canvas class="bent-grass"></canvas>
+            <div class="verge"><canvas class="bent-grass"></canvas></div>
             <div class="shade"></div>
           </div>
           <section class="cover" aria-labelledby="title">
@@ -144,7 +264,7 @@
               </button>
             </div>
           </section>
-          <div class="paper-sky" aria-hidden="true"></div>
+          <div class="paper-sky" aria-hidden="true"><i></i></div>
           <div class="sheets" aria-hidden="true"></div>
           <canvas class="crane" aria-hidden="true"></canvas>
           <button class="launch" aria-label="让纸鹤振翅" title="左右拖动纸鹤，松开让它振翅"></button>
@@ -231,6 +351,7 @@
       <div id="sky">
         <section class="theater" aria-labelledby="sky-title" data-hour="1" data-weather="sun">
           <div class="horizon" aria-hidden="true">
+            <i></i>
             <div class="stars"></div>
           </div>
           <div class="wrap theater-wrap">

@@ -6,6 +6,7 @@ function createStudyWeather(stage, reducedMotion) {
   const source = stage.querySelector('img')
   const sky = stage.querySelector('.sky-banks').getContext('2d')
   const drops = stage.querySelector('.sky-drops').getContext('2d')
+  const touch = matchMedia('(pointer: coarse)')
   const TAU = 2 * Math.PI
   const clamp = (t) => Math.max(0, Math.min(1, t))
   const mix = (a, b, t) => a + (b - a) * t
@@ -144,11 +145,17 @@ function createStudyWeather(stage, reducedMotion) {
     previous,
     tintStart = 0,
     pendingTint = true
-  function tint(night, ice, cover, now) {
+  // Keep only the two daytime presets most frequently toggled on touch screens.
+  const daylight = []
+  function lightMap(night, ice, cover) {
     if (!source.naturalWidth) return
-    const w = source.naturalWidth / 2,
-      h = source.naturalHeight / 3
-    mask ||= surface(w * 2, h)
+    const srcW = source.naturalWidth / 2,
+      srcH = source.naturalHeight / 3
+    const w = touch.matches ? Math.min(srcW, Math.ceil(d * 1.68)) : srcW
+    const h = Math.round((srcH * w) / srcW)
+    const cacheable = touch.matches && !night && (ice || cover === 1)
+    if (cacheable && daylight[+ice]?.canvas.width === w) return daylight[+ice]
+    if (mask?.canvas.width !== 2 * w) mask = surface(w * 2, h)
     const cool = night ? [79, 125, 178] : [117, 186, 239]
     const white = night ? [193, 225, 255] : [255, 255, 255]
     const shade = color(
@@ -160,13 +167,12 @@ function createStudyWeather(stage, reducedMotion) {
     const back = [color(shade, cool, 0.33), color(light, cool, 0.23)]
     const front = [shade, light]
     const mist = [color(cool, night ? [28, 48, 74] : [232, 245, 253], 0.36), white]
-    previous = atlas
-    atlas = surface(w, h * 5)
+    const atlas = surface(w, h * 5)
     atlas.globalCompositeOperation = 'lighter'
     // Each bank and crest has its own backlit and front-lit version.
     const paint = (row, incoming, pair) => {
       mask.globalCompositeOperation = 'copy'
-      mask.drawImage(source, 0, incoming * h, 2 * w, h, 0, 0, 2 * w, h)
+      mask.drawImage(source, 0, incoming * srcH, 2 * srcW, srcH, 0, 0, 2 * w, h)
       mask.globalCompositeOperation = 'source-in'
       for (let col = 0; col < 2; col++) {
         mask.save()
@@ -184,6 +190,14 @@ function createStudyWeather(stage, reducedMotion) {
     paint(2, 0, front)
     paint(3, 1, front)
     paint(4, 2, mist)
+    if (cacheable) daylight[+ice] = atlas
+    return atlas
+  }
+  function tint(night, ice, cover, now) {
+    const next = lightMap(night, ice, cover)
+    if (!next) return
+    previous = atlas === next ? null : atlas
+    atlas = next
     tintStart = now
     pendingTint = false
   }
@@ -230,7 +244,8 @@ function createStudyWeather(stage, reducedMotion) {
     if (p >= 1) return to
     const arriving = to.cover >= from.cover
     const ease = (a, b) => smooth((p - a) / (b - a))
-    const fall = !from.rain && !from.snow ? ease(0.33, 1) : !to.rain && !to.snow ? ease(0, 0.62) : ease(0.04, 0.96)
+    const fall =
+      !from.rain && !from.snow ? ease(0.33, 1) : !to.rain && !to.snow ? ease(0, 0.62) : ease(0.04, 0.96)
     return {
       near: mix(from.near, to.near, arriving ? ease(0.1, 0.88) : ease(0.12, 0.9)),
       far: mix(from.far, to.far, arriving ? ease(0, 0.77) : ease(0.19, 1)),
@@ -289,7 +304,12 @@ function createStudyWeather(stage, reducedMotion) {
       drawBanks(atlas, f, angle, ratio)
       lastSky = Math.floor(tick / 2)
     }
-    if (!still && (f.cover || f.near || f.far || target.cover)) request = requestAnimationFrame(render)
+    if (
+      !still &&
+      !document.documentElement.classList.contains('boarding') &&
+      (f.cover || f.near || f.far || target.cover)
+    )
+      request = requestAnimationFrame(render)
     else last = 0
   }
   function refresh() {
@@ -299,7 +319,7 @@ function createStudyWeather(stage, reducedMotion) {
     render(performance.now())
   }
   function resize() {
-    const scale = Math.min(devicePixelRatio || 1, 2.5)
+    const scale = Math.min(devicePixelRatio || 1, touch.matches ? 1.75 : 2.5)
     width = Math.round(stage.clientWidth * scale)
     height = Math.round(stage.clientHeight * scale)
     d = Math.min(height * 0.986, width * 0.8)
@@ -316,6 +336,22 @@ function createStudyWeather(stage, reducedMotion) {
     refresh()
   }).observe(stage)
   source.addEventListener('load', refresh)
+  window.addEventListener('studyready', refresh, { once: true })
+  if (touch.matches && 'requestIdleCallback' in window) {
+    window.addEventListener(
+      'studyready',
+      () => {
+        const warm = (ice) => {
+          if (d && !document.hidden) lightMap(false, ice, 1)
+        }
+        requestIdleCallback(() => {
+          warm(false)
+          requestIdleCallback(() => warm(true))
+        })
+      },
+      { once: true },
+    )
+  }
   document.addEventListener('visibilitychange', refresh)
   reducedMotion.addEventListener('change', refresh)
   return (mode, level, dark) => {

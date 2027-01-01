@@ -1,6 +1,38 @@
 /* A paper bird in model space. +X is the beak, +Y is up, +Z faces us.
    Each face is projected from shared vertices, including the two moving folds. */
 'use strict'
+let fibreTile
+function flightPaper(rng) {
+  if (fibreTile) return fibreTile
+  // Paper fibres stay attached to their faces as they turn.
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 256
+  const ctx = tile.getContext('2d')
+  const data = ctx.createImageData(256, 256)
+  for (let i = 0; i < data.data.length; i += 4) {
+    const v = rng() < 0.64 ? 255 : 16
+    data.data[i] = v
+    data.data[i + 1] = v
+    data.data[i + 2] = v
+    data.data[i + 3] = rng() ** 2 * 29
+  }
+  ctx.putImageData(data, 0, 0)
+  for (let i = 0; i < 2800; i++) {
+    ctx.fillStyle = i % 4 ? '#fff8dd19' : '#34100924'
+    ctx.fillRect(256 * rng(), 256 * rng(), 1 + rng() * 3, 0.6 + rng())
+  }
+  fibreTile = tile
+  return tile
+}
+const paperInks = [false, true].map((night) =>
+  Array.from({ length: 257 }, (_, i) => {
+    const t = i / 256,
+      low = night ? [91, 17, 20] : [136, 11, 8],
+      high = night ? [255, 128, 75] : [255, 114, 72]
+    const channels = low.map((v, c) => Math.round(v + (high[c] - v) * (c ? t * t : Math.min(1, t * 1.55))))
+    return `rgb(${channels.join(',')})`
+  }),
+)
 function makeFlight(canvas, grass, launch, reduced) {
   const context = canvas.getContext('2d')
   const verge = grass?.getContext('2d')
@@ -27,27 +59,13 @@ function makeFlight(canvas, grass, launch, reduced) {
     nod = 0,
     flap = 0,
     pulse = 0,
-    previousWind = 0
+    previousWind = 0,
+    grassHeight = 0
   let grip = null,
     pull = 0,
     tug = 0
-  // Paper fibres stay attached to their faces as they turn.
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = 256
-  const ctx = tile.getContext('2d')
-  const data = ctx.createImageData(256, 256)
-  for (let i = 0; i < data.data.length; i += 4) {
-    const v = rng() < 0.64 ? 255 : 16
-    data.data[i] = v
-    data.data[i + 1] = v
-    data.data[i + 2] = v
-    data.data[i + 3] = rng() ** 2 * 29
-  }
-  ctx.putImageData(data, 0, 0)
-  for (let i = 0; i < 2800; i++) {
-    ctx.fillStyle = i % 4 ? '#fff8dd19' : '#34100924'
-    ctx.fillRect(256 * rng(), 256 * rng(), 1 + rng() * 3, 0.6 + rng())
-  }
+  const compact = matchMedia('(pointer: coarse)').matches
+  const tile = flightPaper(rng)
   const paper = context.createPattern(tile, 'repeat')
   const blades = Array.from({ length: grass ? 176 : 0 }, (_, i) => ({
     edge: i % 2 === 0,
@@ -68,7 +86,7 @@ function makeFlight(canvas, grass, launch, reduced) {
     if (!verge) return
     const g = verge,
       w = width,
-      h = grass.clientHeight
+      h = grassHeight
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     g.clearRect(0, 0, w, h)
     const m = min(w < 740 ? w * 1.5 : w, h * 6)
@@ -82,7 +100,8 @@ function makeFlight(canvas, grass, launch, reduced) {
       const bw = (0.00045 + b.depth * 0.00069) * m
       const endX = x + dx,
         endY = y - dy
-      g.fillStyle = b.seed < 0.04 ? '#f8f5c38a' : b.depth > 0.7 ? '#22471ea3' : b.a > 0.6 ? '#8c9e27a1' : '#4a6a1da3'
+      g.fillStyle =
+        b.seed < 0.04 ? '#f8f5c38a' : b.depth > 0.7 ? '#22471ea3' : b.a > 0.6 ? '#8c9e27a1' : '#4a6a1da3'
       g.beginPath()
       g.moveTo(x - bw, y)
       g.quadraticCurveTo(x + dx * 0.24 - bw, y - 0.63 * dy, endX, endY)
@@ -185,13 +204,8 @@ function makeFlight(canvas, grass, launch, reduced) {
     }
     faces.sort((a, b) => a.depth - b.depth)
     const g = context
-    const color = (u) => {
-      const v = unit(u),
-        hi = night ? [255, 128, 75] : [255, 114, 72],
-        lo = night ? [91, 17, 20] : [136, 11, 8]
-      const ink = [mix(lo[0], hi[0], min(1, v * 1.55)), mix(lo[1], hi[1], v ** 2), mix(lo[2], hi[2], v ** 2)]
-      return `rgb(${ink.map((x) => Math.round(x)).join(',')})`
-    }
+    const ink = paperInks[+night]
+    const color = (u) => ink[Math.round(unit(u) * 256)]
     for (const { shade, v } of faces) {
       const [a, b, c] = v,
         [nx, ny, nz] = normal(a, b, c)
@@ -208,7 +222,14 @@ function makeFlight(canvas, grass, launch, reduced) {
       g.strokeStyle = color(light)
       g.lineWidth = 0.58
       g.stroke()
-      if (scale > 38) {
+      if (
+        scale > 38 &&
+        (!compact ||
+          Math.abs(
+            (a.screen[0] - b.screen[0]) * (c.screen[1] - b.screen[1]) -
+              (c.screen[0] - b.screen[0]) * (a.screen[1] - b.screen[1]),
+          ) > 270)
+      ) {
         g.save()
         g.translate(...a.screen)
         g.rotate(Math.atan2(b.screen[1] - a.screen[1], b.screen[0] - a.screen[0]))
@@ -257,6 +278,13 @@ function makeFlight(canvas, grass, launch, reduced) {
     }
     g.restore()
   }
+  // On touch screens carry the wide turn on the compositor. Undo that lens in
+  // local drawing coordinates so the folded model still projects to the same place.
+  let tracked = false
+  function lens(p) {
+    const rise = sin(range(p, 0, 0.66) * PI)
+    return { x: 0.16 * rise, y: 0.08 * rise, zoom: 1 + 0.88 * rise }
+  }
   function render(now) {
     frame = 0
     if (!visible || document.hidden || !width) return
@@ -278,7 +306,13 @@ function makeFlight(canvas, grass, launch, reduced) {
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     g.clearRect(0, 0, w, h)
     if (p >= 0.975) return
-    if (grass && p < 0.74 && (!previousWind || now - previousWind > 40 || still)) {
+    if (tracked && p > 0 && p < 0.66) {
+      const { x, y, zoom } = lens(p)
+      g.translate(w / 2, h / 2)
+      g.scale(1 / zoom, 1 / zoom)
+      g.translate(-w * (0.5 + x), -h * (0.5 + y))
+    }
+    if (grass && p < 0.74 && (!previousWind || (!compact && now - previousWind > 40) || still)) {
       meadow(t)
       previousWind = now
     }
@@ -315,7 +349,11 @@ function makeFlight(canvas, grass, launch, reduced) {
     const yaw = -0.69 + 0.061 * ambient * cos(t * 0.73) + 0.147 * tilt + 0.38 * tug - 1.87 * turn
     const pitch = -0.018 + 0.073 * ambient * sin(t * 0.97) + 0.11 * nod + 0.62 * flight + 0.09 * lift
     const flapAngle =
-      0.785 + 0.251 * beat * ambient + 0.063 * sin(t * 1.1) * ambient + 0.57 * flap * sin(13 * pulse) + 0.12 * turn
+      0.785 +
+      0.251 * beat * ambient +
+      0.063 * sin(t * 1.1) * ambient +
+      0.57 * flap * sin(13 * pulse) +
+      0.12 * turn
     g.globalAlpha = 1 - range(p, 0.78, 0.97)
     bird(
       x,
@@ -335,7 +373,8 @@ function makeFlight(canvas, grass, launch, reduced) {
       document.documentElement.dataset.theme === 'night',
     )
     g.globalAlpha = 1
-    if (!still) frame = requestAnimationFrame(render)
+    if (!still && !document.documentElement.classList.contains('boarding'))
+      frame = requestAnimationFrame(render)
   }
   function request() {
     if (!frame && visible && !document.hidden) frame = requestAnimationFrame(render)
@@ -346,7 +385,8 @@ function makeFlight(canvas, grass, launch, reduced) {
     dockY = dock.y + dock.height / 2
     width = canvas.clientWidth
     height = canvas.clientHeight
-    ratio = min(2, devicePixelRatio || 1, 2200 / width)
+    grassHeight = grass?.clientHeight || 0
+    ratio = min(compact ? 1.75 : 2, devicePixelRatio || 1, 2200 / width)
     for (const el of [canvas, grass])
       if (el) {
         el.width = el.clientWidth * ratio
@@ -365,6 +405,7 @@ function makeFlight(canvas, grass, launch, reduced) {
     request()
   })
   document.addEventListener('visibilitychange', request)
+  window.addEventListener('studyready', request, { once: true })
   if (launch) {
     launch.onclick = () => {
       pulse = 1
@@ -384,7 +425,8 @@ function makeFlight(canvas, grass, launch, reduced) {
       grip = null
       pull = 0
     }
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) launch.addEventListener(type, release)
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      launch.addEventListener(type, release)
     window.addEventListener(
       'pointermove',
       (e) => {
@@ -398,9 +440,19 @@ function makeFlight(canvas, grass, launch, reduced) {
       mouseX = mouseY = 0
     })
   }
-  return (p) => {
-    if (progress >= 0.975 && p >= 0.975) return
+  function move(p) {
+    if ((progress === p && !reduced.matches) || (progress >= 0.975 && p >= 0.975)) return
     progress = p
     request()
   }
+  move.attach = (register, end) => {
+    tracked = !!register
+    if (tracked)
+      register(canvas, 0, end * 0.66, 28, (t) => {
+        const { x, y, zoom } = lens(t * 0.66)
+        return { transform: `translate3d(${100 * x}%,${100 * y}%,0) scale(${zoom})` }
+      })
+    request()
+  }
+  return move
 }
